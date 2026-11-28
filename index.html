@@ -39,8 +39,13 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 .hero .picker { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
 .hero .picker .lbl { font-size: 14px; color: var(--green-pale); }
 .hero .ev-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.hero .ev-chip { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; font-size: 15px; }
+.hero .ev-chip { min-height: 52px; padding: 6px 16px 6px 12px; border-radius: 26px; border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; font-size: 15px;
+                 display: flex; align-items: center; gap: 8px; text-align: left; }
+.hero .ev-chip .sw { width: 14px; height: 14px; border-radius: 7px; flex: none; box-shadow: 0 0 0 2px #fff; }
+.hero .ev-chip .t { display: flex; flex-direction: column; line-height: 1.25; }
+.hero .ev-chip .d { font-size: 13px; opacity: .85; }
 .hero .ev-chip.on { background: #fff; color: var(--green-dark); border-color: #fff; font-weight: 700; }
+.hero .ev-chip.on .d { opacity: 1; }
 .sheet { margin-top: -16px; background: var(--paper); border-radius: 20px 20px 0 0; position: relative; }
 
 main { padding: 18px 16px 32px; display: flex; flex-direction: column; gap: 16px; }
@@ -85,7 +90,7 @@ select.input { padding: 0 10px; }
 /* 按鈕 */
 .actions { display: flex; flex-direction: column; gap: 10px; }
 .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 60px; border: 0; border-radius: 16px;
-       background: var(--green); color: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 6px 16px rgba(11,110,69,.28); }
+       background: var(--green); color: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
 .btn:active { transform: scale(.98); }
 .btn:disabled { background: #8A948E; box-shadow: none; cursor: default; }
 .btn.ghost { min-height: 54px; background: #fff; color: var(--ink); border: 2px solid var(--line-strong); box-shadow: none; font-size: 18px; font-weight: 500; }
@@ -463,8 +468,26 @@ select.input { padding: 0 10px; }
     const x = new Date(d + "T00:00:00");
     return `${x.getMonth() + 1}月${x.getDate()}日（${WD[x.getDay()]}）`;
   }
+  // 每個活動一個主色（依日期排序輪流），同名活動也分得出來
+  const THEMES = [
+    { name: "綠", c: "#0B6E45", dark: "#08583A", soft: "#E4F0E8", wash: "#F3F9F5", line: "#9CC9AF", pale: "#CFE9DA" },
+    { name: "藍", c: "#1F5F8B", dark: "#174A6D", soft: "#E3EEF6", wash: "#F3F8FB", line: "#9DC0DA", pale: "#CFE2F0" },
+    { name: "紫", c: "#7A3E6B", dark: "#5F2F53", soft: "#F3E6EF", wash: "#FAF4F8", line: "#CFA6C4", pale: "#EBD3E4" },
+    { name: "褐", c: "#8A5A12", dark: "#6C460D", soft: "#F5EBDC", wash: "#FBF7F0", line: "#D9BC8E", pale: "#F0DDBE" },
+  ];
+  function themeOf(ev) { return THEMES[Math.max(0, S.events.findIndex((x) => x.id === ev.id)) % THEMES.length]; }
+  function applyTheme(t) {
+    const r = document.documentElement.style;
+    r.setProperty("--green", t.c); r.setProperty("--green-dark", t.dark); r.setProperty("--green-soft", t.soft);
+    r.setProperty("--green-wash", t.wash); r.setProperty("--green-line", t.line); r.setProperty("--green-pale", t.pale);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t.c);
+  }
+  // 名稱已含日期（如「12/20 數算主恩聚會」）就不再重複加日期
+  function evLabel(ev) { return /^\d{1,2}\/\d{1,2}/.test(ev.name) ? ev.name : `${fmtDate(ev.date)} ${ev.name}`; }
+
   function renderEvent() {
     const e = S.event;
+    applyTheme(themeOf(e));
     $("ev-name").textContent = e.name;
     $("ev-slogan").textContent = e.slogan || "";
     $("ev-slogan").classList.toggle("hidden", !e.slogan);
@@ -475,14 +498,15 @@ select.input { padding: 0 10px; }
     $("ev-where").classList.toggle("hidden", !e.location);
     $("ev-remark").textContent = e.remark || "";
     $("ev-remark").classList.toggle("hidden", !e.remark);
-    $("form-ev").textContent = `${e.name}・邀約人`;
-    $("list-ev").textContent = e.name;
-    document.title = `${e.name}－報名`;
+    $("form-ev").textContent = `${evLabel(e)}・邀約人`;
+    $("list-ev").textContent = evLabel(e);
+    document.title = `${evLabel(e)}－報名`;
     if (S.events.length > 1) {
       $("event-picker").classList.remove("hidden");
       $("event-chips").replaceChildren(...S.events.map((x) =>
         el("button", { type: "button", class: "ev-chip" + (x.id === e.id ? " on" : ""), "aria-pressed": String(x.id === e.id), onclick: () => pickEvent(x.id) },
-          x.name)));
+          el("span", { class: "sw", style: `background:${themeOf(x).c}` }),
+          el("span", { class: "t" }, el("span", { class: "d" }, fmtDate(x.date)), el("span", {}, x.name)))));
     }
     for (const m of document.querySelectorAll(".meal-only")) m.classList.toggle("hidden", !e.has_meal);
   }
