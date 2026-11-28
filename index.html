@@ -1,818 +1,792 @@
 <!DOCTYPE html>
-<html lang="zh-TW"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>數算主恩聚會報名</title>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B6E45">
+<title>召會活動報名</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
-:root { --green: #06C755; --dark-green: #00B900; --bg: #ebebeb; --text: #1a1a1a; --red: #ff4757; --shadow: 0 2px 8px rgba(0,0,0,0.12); }
+:root {
+  --green: #0B6E45; --green-dark: #08583A; --green-soft: #E4F0E8; --green-wash: #F3F9F5; --green-line: #9CC9AF; --green-pale: #CFE9DA;
+  --paper: #F5F3EC; --card: #FFFFFF; --ink: #1C2620; --muted: #5B655F; --line: #E2DED3; --line-soft: #EEEBE3; --line-strong: #CFCABD;
+  --red: #B42318; --red-soft: #FDECEA;
+  --amber-soft: #FFF4DB; --amber-line: #EBCB85; --amber-text: #6B4100;
+  --serif: 'Noto Serif TC', 'Noto Sans TC', serif;
+}
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-body { font-family: 'Noto Sans TC', sans-serif; background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; align-items: center; font-size: 17px; }
-.header { width: 100%; max-width: 480px; background: var(--green); padding: 14px 16px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
-.header-icon { width: 44px; height: 44px; border-radius: 50%; background: white; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
-.header-name { font-size: 17px; font-weight: 700; color: white; }
-.header-sub { font-size: 13px; color: rgba(255,255,255,0.85); margin-top: 2px; }
-.chat { width: 100%; max-width: 480px; padding: 14px 12px 30px; display: flex; flex-direction: column; gap: 12px; }
-.bot-row { display: flex; align-items: flex-end; gap: 8px; }
-.bot-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-.bubble { background: white; border-radius: 18px 18px 18px 4px; padding: 14px 16px; flex: 1; box-shadow: var(--shadow); font-size: 15px; line-height: 1.7; color: var(--text); }
-.event-tag { font-size: 12px; font-weight: 700; color: var(--green); letter-spacing: 1px; margin-bottom: 4px; }
-.event-title { font-size: 17px; font-weight: 900; color: #111; line-height: 1.4; margin-bottom: 8px; }
-.event-slogan { font-size: 20px; font-weight: 900; color: var(--dark-green); margin-bottom: 10px; }
-.event-date { font-size: 13px; color: #666; border-top: 1px solid #eee; padding-top: 8px; }
-.divider { text-align: center; font-size: 12px; color: #bbb; letter-spacing: 0.5px; }
-.form-card { background: white; border-radius: 18px; padding: 20px 16px; margin-left: 44px; box-shadow: var(--shadow); }
-.field { margin-bottom: 16px; }
-.field:last-child { margin-bottom: 0; }
-.label { font-size: 13px; font-weight: 700; color: #666; letter-spacing: 0.5px; margin-bottom: 7px; display: flex; align-items: center; gap: 4px; }
-.req { color: var(--red); font-size: 14px; }
-.input { width: 100%; border: 1.5px solid #e5e5e5; border-radius: 10px; padding: 12px 14px; font-size: 16px; font-family: 'Noto Sans TC', sans-serif; color: var(--text); background: #fafafa; outline: none; transition: border-color 0.2s, background 0.2s; }
-.input:focus { border-color: var(--green); background: white; }
-.input.err { border-color: var(--red); }
-select.input { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; cursor: pointer; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { padding: 9px 16px; border-radius: 20px; border: 1.5px solid #ddd; background: #f5f5f5; font-size: 15px; font-family: 'Noto Sans TC', sans-serif; font-weight: 500; cursor: pointer; transition: all 0.15s; color: #555; user-select: none; }
-.chip:hover { border-color: var(--green); color: var(--green); }
-.chip.on { background: var(--green); border-color: var(--green); color: white; font-weight: 700; }
-.chip.err-border { border-color: var(--red); }
-.guest-section { border: 1.5px solid #eee; border-radius: 12px; padding: 14px 13px; margin-bottom: 10px; background: #fafcfa; }
-.guest-section:last-of-type { margin-bottom: 0; }
-.guest-title { font-size: 15px; font-weight: 700; color: var(--dark-green); margin-bottom: 12px; }
-.check-row { display: flex; gap: 20px; flex-wrap: wrap; }
-.check-opt { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 16px; color: #444; user-select: none; }
-.check-opt input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--green); cursor: pointer; }
-.err-msg { font-size: 12px; color: var(--red); margin-top: 5px; display: none; }
-.err-msg.show { display: block; }
-.add-guest-btn { width: 100%; padding: 11px; border: 2px dashed var(--green); background: transparent; color: var(--green); border-radius: 10px; font-size: 15px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif; cursor: pointer; margin-top: 8px; transition: background 0.15s; }
-.add-guest-btn:hover { background: #f0fff5; }
-.submit-wrap { margin-left: 44px; }
-.submit-btn { width: 100%; padding: 15px; background: var(--green); color: white; border: none; border-radius: 12px; font-size: 17px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif; cursor: pointer; transition: background 0.2s, transform 0.15s; box-shadow: 0 3px 12px rgba(6,199,85,0.35); letter-spacing: 0.5px; }
-.submit-btn:hover { background: var(--dark-green); }
-.submit-btn:active { transform: scale(0.97); }
-.submit-btn:disabled { background: #aaa; box-shadow: none; cursor: not-allowed; }
-.success-card { display: none; flex-direction: column; align-items: center; text-align: center; background: white; border-radius: 20px; padding: 28px 20px; margin-left: 44px; box-shadow: var(--shadow); }
-.success-card.show { display: flex; animation: pop 0.4s cubic-bezier(0.34,1.56,0.64,1); }
-.success-icon { font-size: 56px; margin-bottom: 10px; }
-.success-title { font-size: 22px; font-weight: 900; color: var(--dark-green); margin-bottom: 6px; }
-.success-sub { font-size: 14px; color: #777; margin-bottom: 14px; }
-.success-detail { font-size: 14px; color: #444; background: #f4fff8; border: 1px solid #c8edd6; border-radius: 10px; padding: 13px 15px; text-align: left; width: 100%; line-height: 2; }
-.success-detail strong { color: #111; }
-.edit-link-box { margin-top: 14px; background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 12px 14px; width: 100%; text-align: left; }
-.edit-link-title { font-size: 12px; font-weight: 700; color: #f59f00; margin-bottom: 6px; }
-.edit-link { font-size: 12px; color: #1a73e8; word-break: break-all; cursor: pointer; text-decoration: underline; }
-.copy-btn { margin-top: 8px; padding: 7px 16px; background: #f59f00; color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif; cursor: pointer; }
-.copy-btn:active { opacity: 0.8; }
-.reset-btn { margin-top: 14px; padding: 11px 28px; border: 2px solid var(--green); background: transparent; color: var(--green); border-radius: 20px; font-size: 15px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif; cursor: pointer; transition: all 0.2s; }
-.reset-btn:hover { background: var(--green); color: white; }
-@keyframes pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.fade { animation: fadeUp 0.4s ease both; }
-/* 邀約人自動完成 */
-.ac-wrap { position: relative; }
-.ac-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1.5px solid var(--green); border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); z-index: 200; max-height: 220px; overflow-y: auto; display: none; }
-.ac-dropdown.show { display: block; }
-.ac-item { padding: 11px 14px; font-size: 15px; cursor: pointer; border-bottom: 1px solid #f0f0f0; color: #333; }
-.ac-item:last-child { border-bottom: none; }
-.ac-item:hover, .ac-item.focused { background: #f0fff5; color: var(--dark-green); font-weight: 500; }
-.ac-item.new-item { color: #888; font-style: italic; }
-.ac-item.new-item span { color: var(--green); font-style: normal; font-weight: 700; }
-.remark-note { background: #f0fff5; border-left: 3px solid var(--green); border-radius: 8px; padding: 11px 14px; margin-left: 44px; font-size: 13px; color: #444; line-height: 1.8; display: none; }
+html { background: var(--paper); }
+body { font-family: 'Noto Sans TC', system-ui, sans-serif; background: var(--paper); color: var(--ink);
+       font-size: 18px; line-height: 1.6; min-height: 100vh; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #7FB89A; outline-offset: 2px; }
+.wrap { max-width: 520px; margin: 0 auto; min-height: 100vh; }
+.hidden { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 首頁活動區 ---------- */
+.hero { background: var(--green); color: #fff; padding: 28px 24px 40px; display: flex; flex-direction: column; gap: 10px; }
+.hero .kicker { font-size: 14px; letter-spacing: 2px; opacity: .85; }
+.hero h1 { font-family: var(--serif); font-size: 28px; line-height: 1.3; font-weight: 700; }
+.hero .slogan { font-size: 16px; font-weight: 500; color: var(--green-pale); }
+.hero .meta { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-size: 15px; }
+.hero .meta div { display: flex; align-items: center; gap: 8px; }
+.hero .meta svg.i { width: 18px; height: 18px; stroke-width: 1.8; }
+.hero .remark { margin-top: 8px; background: rgba(255,255,255,.12); border-radius: 12px; padding: 10px 12px; font-size: 15px; line-height: 1.6; }
+.hero .picker { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.hero .picker .lbl { font-size: 14px; color: var(--green-pale); }
+.hero .ev-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hero .ev-chip { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; font-size: 15px; }
+.hero .ev-chip.on { background: #fff; color: var(--green-dark); border-color: #fff; font-weight: 700; }
+.sheet { margin-top: -16px; background: var(--paper); border-radius: 20px 20px 0 0; position: relative; }
+
+main { padding: 18px 16px 32px; display: flex; flex-direction: column; gap: 16px; }
+.card { background: var(--card); border-radius: 18px; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+.card h2 { font-family: var(--serif); font-size: 20px; font-weight: 700; line-height: 1.4; }
+.card .sub { font-size: 15px; color: var(--muted); margin-top: -6px; }
+.head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.head-row .count { font-size: 15px; color: var(--muted); white-space: nowrap; }
+.head-row .count strong { color: var(--green); }
+.center { text-align: center; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+
+/* 步驟 */
+.steps { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.steps .dot { width: 26px; height: 26px; border-radius: 13px; border: 2px solid var(--line-strong); display: grid; place-items: center; font-weight: 700; flex: none; font-size: 14px; }
+.steps .dot.on { background: var(--green); border-color: var(--green); color: #fff; }
+.steps .now { font-weight: 700; color: var(--ink); }
+.steps .bar { flex: 1; height: 2px; background: var(--line); }
+
+/* 欄位 */
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field > .lbl { font-size: 17px; font-weight: 700; }
+.field > .lbl.sm { font-size: 14px; color: var(--muted); }
+.field > .lbl .opt { font-weight: 400; color: var(--muted); }
+.hint { font-size: 14px; color: var(--muted); }
+.input { width: 100%; height: 52px; border: 2px solid var(--line); border-radius: 12px; padding: 0 14px; font-size: 18px; background: #fff; outline: none; }
+.input.lg { height: 58px; border-radius: 14px; padding: 0 16px; font-size: 20px; }
+.input:focus { border-color: var(--green); }
+textarea.input { height: auto; min-height: 88px; padding: 12px 14px; resize: vertical; }
+select.input { padding: 0 10px; }
+.err { color: var(--red); background: var(--red-soft); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+
+.districts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.district { height: 56px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-size: 18px; }
+.district.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line-strong); background: #fff; font-size: 16px; }
+.pill.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+
+/* 按鈕 */
+.actions { display: flex; flex-direction: column; gap: 10px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 60px; border: 0; border-radius: 16px;
+       background: var(--green); color: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 6px 16px rgba(11,110,69,.28); }
+.btn:active { transform: scale(.98); }
+.btn:disabled { background: #8A948E; box-shadow: none; cursor: default; }
+.btn.ghost { min-height: 54px; background: #fff; color: var(--ink); border: 2px solid var(--line-strong); box-shadow: none; font-size: 18px; font-weight: 500; }
+.btn.text { min-height: 48px; background: transparent; color: var(--green-dark); box-shadow: none; font-size: 16px; text-decoration: underline; }
+.btn-dashed { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; border: 2px dashed var(--green); background: transparent;
+              color: var(--green-dark); border-radius: 14px; font-size: 17px; font-weight: 700; }
+.btn-soft { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: var(--paper); color: var(--green-dark); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.icon-btn { width: 48px; height: 48px; border-radius: 24px; border: 0; background: var(--paper); display: grid; place-items: center; flex: none; }
+.icon-btn.sq { width: 52px; height: 52px; border-radius: 12px; color: var(--muted); }
+
+/* 自動補全 */
+.ac { position: relative; }
+.ac-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border-radius: 14px; box-shadow: 0 10px 28px rgba(28,38,32,.16); z-index: 20; overflow: hidden; }
+.ac-item { width: 100%; min-height: 54px; border: 0; border-bottom: 1px solid var(--line-soft); background: #fff; text-align: left; padding: 0 16px; font-size: 18px;
+           display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ac-item:last-child { border-bottom: 0; }
+.ac-item:hover, .ac-item.on { background: var(--green-soft); }
+.ac-item strong { color: var(--green); }
+.ac-item .d { font-size: 14px; color: var(--muted); }
+
+/* 報名表上方列 */
+.topbar { background: #fff; border-bottom: 1px solid var(--line); padding: 12px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 10; }
+.topbar .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar .t .a { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .t .b { font-size: 19px; font-weight: 700; }
+.topbar .t .b span { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 8px; }
+.notice { background: var(--amber-soft); border: 1px solid var(--amber-line); color: var(--amber-text); border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.6; }
+.notice svg.i { margin-top: 2px; }
+
+/* 您本人 */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { min-height: 60px; border-radius: 14px; border: 2px solid var(--line); background: #fff; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 18px; cursor: pointer; user-select: none; }
+.tile input { width: 24px; height: 24px; accent-color: var(--green); margin: 0; flex: none; }
+.tile.on { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); font-weight: 700; }
+
+/* 名單 */
+.person { border: 2px solid var(--line); border-radius: 14px; background: #fff; }
+.person .top { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; font-size: 19px; cursor: pointer; user-select: none; }
+.person .top input { width: 26px; height: 26px; accent-color: var(--green); margin: 0; flex: none; }
+.person.on { border-color: var(--green); background: var(--green-wash); }
+.person.on .top { font-weight: 700; }
+.person .opts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 12px 52px; }
+.chk { min-height: 44px; border-radius: 22px; border: 1px solid var(--line-strong); background: #fff; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 500; cursor: pointer; user-select: none; }
+.chk input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
+.chk.on { background: var(--green); border-color: var(--green); color: #fff; }
+.chk.on input { accent-color: #fff; }
+.empty { font-size: 15px; color: var(--muted); background: var(--paper); border-radius: 12px; padding: 12px 14px; }
+
+.newguest { border: 2px dashed var(--green-line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: #FBFDFB; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row .input { flex: 1; min-width: 0; }
+.dish { border: 2px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.dish select.input { width: 104px; flex: none; }
+
+/* 底部固定列 */
+.footbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(28,38,32,.08); }
+.footbar .in { max-width: 520px; margin: 0 auto; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; }
+.footbar .n { display: flex; flex-direction: column; min-width: 92px; }
+.footbar .n .a { font-size: 13px; color: var(--muted); }
+.footbar .n .b { font-size: 22px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.footbar .n .b span { font-size: 15px; font-weight: 500; }
+.footbar .btn { flex: 1; width: auto; }
+#view-form main { padding-bottom: 130px; }
+#view-form .form-err { margin: 0; }
+
+/* 完成 */
+.done-top { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding-top: 24px; }
+.done-badge { width: 84px; height: 84px; border-radius: 42px; background: var(--green); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 10px var(--green-soft); }
+.done-badge svg.i { width: 44px; height: 44px; stroke-width: 2.4; }
+.done-top h1 { margin-top: 8px; font-family: var(--serif); font-size: 28px; color: var(--green-dark); }
+.done-top p { font-size: 16px; color: var(--muted); }
+.summary { background: #fff; border-radius: 18px; padding: 4px 18px; }
+.summary .r { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); font-size: 16px; }
+.summary .r:last-child { border-bottom: 0; }
+.summary .k { color: var(--muted); flex: none; }
+.summary .v { font-weight: 700; text-align: right; }
+.good { background: var(--green-soft); border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; font-size: 15px; color: var(--green-dark); }
+
+/* 我的名單 */
+.list-head { background: var(--green); color: #fff; padding: 14px 16px 22px; display: flex; flex-direction: column; gap: 14px; }
+.list-head .bk { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.list-head .bk .icon-btn { background: rgba(255,255,255,.14); color: #fff; }
+.list-head .bk span { opacity: .9; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-head h1 { font-family: var(--serif); font-size: 26px; line-height: 1.3; }
+.list-head .who { padding-left: 4px; display: flex; flex-direction: column; gap: 2px; }
+.list-head .who .s { font-size: 15px; color: var(--green-pale); }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stat { border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; background: rgba(255,255,255,.12); }
+.stat b { font-size: 28px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 14px; color: var(--green-pale); }
+.stat.w { background: #fff; color: var(--green-dark); }
+.stat.w span { color: var(--green-dark); }
+.list-card { background: #fff; border-radius: 18px; padding: 16px; }
+.list-card h2 { font-family: var(--serif); font-size: 19px; margin-bottom: 6px; }
+.list-row { display: flex; justify-content: space-between; align-items: center; min-height: 54px; border-bottom: 1px solid var(--line-soft); font-size: 18px; gap: 8px; }
+.list-row:last-child { border-bottom: 0; }
+.tag { font-size: 13px; font-weight: 700; border-radius: 12px; padding: 3px 10px; white-space: nowrap; background: var(--line-soft); color: var(--muted); }
+.tag.on { background: var(--green); color: #fff; }
+
+/* 其他 */
+.loading { padding: 64px 24px; text-align: center; color: var(--muted); }
+.spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+.loading .spinner { border-color: var(--line); border-top-color: var(--green); width: 28px; height: 28px; margin-bottom: 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 16px; z-index: 50; max-width: calc(100% - 32px); }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } .btn:active { transform: none; } }
 </style>
 </head>
 <body>
+<div class="wrap">
 
-<div class="header">
-  <div class="header-icon">⛪</div>
-  <div>
-    <div class="header-name" id="headerName">數算主恩聚會</div>
-    <div class="header-sub" id="headerSub">線上報名系統</div>
+  <!-- 讀取中／錯誤 -->
+  <div id="loading" class="loading"><div class="spinner"></div><div>讀取活動資料中…</div></div>
+  <div id="fatal" class="hidden">
+    <div class="hero"><div class="kicker">召會活動報名</div><h1>目前無法報名</h1></div>
+    <div class="sheet"><main><div class="notice" id="fatal-msg"></div></main></div>
   </div>
+
+  <!-- 第一步：區＋姓名 -->
+  <section id="view-start" class="hidden">
+    <header class="hero">
+      <div id="event-picker" class="picker hidden">
+        <span class="lbl">請選擇要報名的活動</span>
+        <div class="ev-chips" id="event-chips"></div>
+      </div>
+      <div class="kicker">召會活動報名</div>
+      <h1 id="ev-name"></h1>
+      <div class="slogan" id="ev-slogan"></div>
+      <div class="meta">
+        <div id="ev-when"></div>
+        <div id="ev-where"></div>
+      </div>
+      <div class="remark hidden" id="ev-remark"></div>
+    </header>
+    <div class="sheet">
+      <main>
+        <div class="steps" aria-label="第 1 步，共 3 步">
+          <span class="dot on">1</span><span class="now">您是哪一位</span><span class="bar"></span>
+          <span class="dot">2</span><span class="dot">3</span>
+        </div>
+        <div class="field">
+          <span class="lbl" id="lbl-district">您的區</span>
+          <div class="districts" id="district-chips" role="group" aria-labelledby="lbl-district"></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="name">您的姓名（邀約人）</label>
+          <div class="ac">
+            <input class="input lg" id="name" autocomplete="off" maxlength="30" aria-autocomplete="list" aria-controls="ac-list">
+            <div class="ac-list hidden" id="ac-list" role="listbox" aria-label="符合的姓名"></div>
+          </div>
+          <p class="hint">打第一個字就會出現名單；找不到也可以直接輸入全名。</p>
+        </div>
+        <div class="err hidden" id="start-err" role="alert"></div>
+        <div class="actions">
+          <button class="btn" id="btn-start">開始報名</button>
+          <button class="btn ghost" id="btn-mylist">看我的名單</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- 第二步：報名表 -->
+  <section id="view-form" class="hidden">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-change" aria-label="換人"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="t">
+        <span class="a" id="form-ev"></span>
+        <span class="b" id="who"></span>
+      </div>
+    </header>
+    <main>
+      <div class="notice hidden" id="edit-notice">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        <span id="edit-notice-text">找到您這次的報名，修改後按下方「送出修改」即可。</span>
+      </div>
+
+      <section class="card">
+        <h2>您本人</h2>
+        <div class="tiles">
+          <label class="tile"><input type="checkbox" id="host-attend" checked> 我會出席</label>
+          <label class="tile meal-only"><input type="checkbox" id="host-meal"> 我要用餐</label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="head-row">
+          <h2>邀約的朋友</h2>
+          <span class="count" id="list-count"></span>
+        </div>
+        <p class="sub" id="list-hint"></p>
+        <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
+      </section>
+
+      <section class="card">
+        <h2>名單裡沒有的新朋友</h2>
+        <div id="newguests" style="display:flex;flex-direction:column;gap:12px"></div>
+        <button class="btn-dashed" id="btn-add-guest"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.2"><path d="M12 5v14M5 12h14"/></svg>新增一位受邀人</button>
+      </section>
+
+      <section class="card hidden" id="dish-card">
+        <h2>帶菜</h2>
+        <p class="sub" id="dish-note"></p>
+        <div id="dishes" style="display:flex;flex-direction:column;gap:10px"></div>
+        <button class="btn-soft" id="btn-add-dish"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>再加一道菜</button>
+      </section>
+
+      <section class="card">
+        <div class="field">
+          <label class="lbl" for="note">備註<span class="opt">（選填）</span></label>
+          <textarea class="input" id="note" maxlength="500" placeholder="例：素食、需要接送"></textarea>
+        </div>
+      </section>
+
+      <div class="err form-err hidden" id="form-err" role="alert"></div>
+    </main>
+    <div class="footbar">
+      <div class="in">
+        <div class="n"><span class="a">預計出席</span><span class="b"><span id="foot-n" style="font-size:22px;font-weight:700">0</span> <span>人</span></span></div>
+        <button class="btn" id="btn-submit">送出報名</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 完成 -->
+  <section id="view-done" class="hidden">
+    <main>
+      <div class="done-top">
+        <div class="done-badge"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h1 id="done-title">報名完成</h1>
+        <p>願主祝福您的邀約</p>
+      </div>
+      <div class="summary" id="done-summary"></div>
+      <div class="good hidden" id="done-new">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M19 8v6M16 11h6"/></svg>
+        <span id="done-new-text"></span>
+      </div>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn" id="btn-edit-again">修改這次報名</button>
+        <button class="btn ghost" id="btn-done-list">看我的名單</button>
+        <button class="btn text" id="btn-home">換另一位填寫</button>
+      </div>
+    </main>
+  </section>
+
+  <!-- 我的名單 -->
+  <section id="view-list" class="hidden">
+    <header class="list-head">
+      <div class="bk">
+        <button class="icon-btn" id="btn-list-back" aria-label="返回"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span id="list-ev"></span>
+      </div>
+      <div class="who">
+        <h1 id="list-who"></h1>
+        <span class="s" id="list-sub"></span>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="cnt-left">0</b><span>還可以再邀約</span></div>
+        <div class="stat w"><b id="cnt-done">0</b><span>這次已邀約</span></div>
+      </div>
+    </header>
+    <main>
+      <section class="list-card">
+        <h2>還可以再邀約的朋友</h2>
+        <div id="list-left"></div>
+      </section>
+      <section class="list-card">
+        <h2>這次已邀約</h2>
+        <div id="list-done"></div>
+      </section>
+      <section class="card">
+        <h2>新增朋友到名單</h2>
+        <div class="field"><label class="lbl sm" for="nc-name">姓名</label><input class="input" id="nc-name" maxlength="30"></div>
+        <div class="field"><span class="lbl sm">身份</span><div class="pills" id="nc-identity"></div></div>
+        <div class="field"><span class="lbl sm">年齡層（選填）</span><div class="pills" id="nc-age"></div></div>
+        <div class="field"><label class="lbl sm" for="nc-note">備註（選填，只有服事者看得到）</label><input class="input" id="nc-note" maxlength="200"></div>
+        <div class="err hidden" id="nc-err" role="alert"></div>
+        <button class="btn" id="btn-nc" style="min-height:56px;font-size:18px">加入名單</button>
+      </section>
+      <button class="btn" id="btn-list-to-form">去報名</button>
+      <p class="center small muted">為保護朋友的個資，這裡只顯示姓名。</p>
+    </main>
+  </section>
 </div>
 
-<div class="chat">
-  <div class="bot-row fade">
-    <div class="bot-avatar">⛪</div>
-    <div class="bubble">
-      <div class="event-tag">📢 活動公告</div>
-      <div class="event-title" id="eventTitle">數算主恩聚會</div>
-      <div class="event-slogan" id="eventSlogan" style="display:none"></div>
-      <div class="event-date" id="eventDate"></div>
-      <div class="event-date" id="eventLocation" style="display:none"></div>
-      <div class="event-date" id="eventTime" style="display:none"></div>
-    </div>
-  </div>
-
-  <div class="remark-note fade" id="remarkNote"></div>
-
-  <div class="divider">── 報名表 ──</div>
-
-  <!-- 查詢舊資料 -->
-  <div class="form-card fade" id="queryCard">
-    <div class="label" style="margin-bottom:8px">📋 曾經填過？輸入姓名查詢</div>
-    <div style="display:flex;gap:8px">
-      <input class="input" id="queryName" type="text" placeholder="輸入邀約人姓名" maxlength="20" style="flex:1">
-      <button onclick="queryRecord()" style="padding:10px 16px;background:var(--green);color:white;border:none;border-radius:10px;font-size:15px;font-weight:700;font-family:'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">查詢</button>
-    </div>
-    <div id="queryMsg" style="font-size:13px;margin-top:8px;display:none"></div>
-  </div>
-
-  <!-- 主表單 -->
-  <div class="form-card fade" id="formCard">
-
-    <!-- 邀約人 -->
-    <div class="field">
-      <div class="label">姓名（邀約人）<span class="req">*</span></div>
-      <div class="ac-wrap">
-        <input class="input" id="name" type="text" placeholder="請輸入您的姓名" maxlength="20" autocomplete="off"
-          oninput="onInviterInput(this.value)" onblur="hideDropdownDelay()">
-        <div class="ac-dropdown" id="acDropdown"></div>
-      </div>
-      <div class="err-msg" id="nameErr">請填寫姓名</div>
-    </div>
-
-    <!-- 區 -->
-    <div class="field">
-      <div class="label">區 <span class="req">*</span></div>
-      <div class="chips" id="districtGroup">
-        <div class="chip" data-val="忠孝" onclick="pick(this,'districtGroup','districtErr')">忠孝</div>
-        <div class="chip" data-val="杭州" onclick="pick(this,'districtGroup','districtErr')">杭州</div>
-        <div class="chip" data-val="林森" onclick="pick(this,'districtGroup','districtErr')">林森</div>
-        <div class="chip" data-val="其它" onclick="pick(this,'districtGroup','districtErr')">其它</div>
-      </div>
-      <div class="err-msg" id="districtErr">請選擇區</div>
-    </div>
-
-    <!-- 邀約人出席/用餐 -->
-    <div class="field">
-      <div class="label">出席 / 用餐</div>
-      <div class="check-row">
-        <label class="check-opt"><input type="checkbox" id="hostAttend"> 出席</label>
-        <label class="check-opt"><input type="checkbox" id="hostMeal"> 用餐</label>
-      </div>
-    </div>
-
-    <!-- 受邀人區塊 -->
-    <div class="field">
-      <div class="label">受邀人資料</div>
-      <div id="guestContainer"></div>
-      <button class="add-guest-btn" onclick="addGuest()">＋ 新增受邀人</button>
-    </div>
-
-    <!-- 帶菜/備註 -->
-    <div class="field">
-      <div class="label">預計帶的菜</div>
-      <input class="input" id="dish" type="text" placeholder="（選填）例：炒飯、水果、滷味、甜點.." maxlength="50">
-    </div>
-    <div class="field" style="margin-bottom:0">
-      <div class="label">備註</div>
-      <textarea class="input" id="notes" placeholder="（選填）其他說明..." rows="3" style="resize:none;line-height:1.6"></textarea>
-    </div>
-
-  </div>
-
-  <div class="submit-wrap fade" id="submitWrap">
-    <button class="submit-btn" id="submitBtn" onclick="submitForm()">✅ 送出報名</button>
-  </div>
-
-  <div class="success-card" id="successCard">
-    <div class="success-icon">🎉</div>
-    <div class="success-title">報名成功！</div>
-    <div class="success-sub">感謝您報名參加主日福音聚會</div>
-    <div class="success-detail" id="successDetail"></div>
-    <div class="edit-link-box">
-      <div class="edit-link-title">✏️ 需要修改？請複製以下連結</div>
-      <div class="edit-link" id="editLink"></div>
-      <button class="copy-btn" onclick="copyLink()">複製修改連結</button>
-    </div>
-    <button class="reset-btn" onclick="resetForm()">再填一份</button>
-  </div>
-</div>
-
+<script src="config.js"></script>
 <script>
-const SCRIPT_URL   = 'https://script.google.com/macros/s/AKfycbySK98XcqOfc75QweLOI0p0dxTHa0cLvus4oZqv09vaSbrRrdKS0QR7B22WYd_yqlERYA/exec';
-const FRIEND_URL   = 'https://script.google.com/macros/s/AKfycbyy3pI74Dmyqe5uC1_RAvR1hKCj9gWZIHwzmr9fbt9Rsp4lx0tdYjBIQLQnXwvfVbst4Q/exec';
-const CHINESE_NUMS = ['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十'];
-
-const sel = {};
-let guestCount = 0;
-
-// ── 動態受邀人組 ─────────────────────────────────────────
-
-function guestSectionHTML(n) {
-  const cn = CHINESE_NUMS[n - 1] || String(n);
-  return `
-    <div class="guest-section" id="gs${n}">
-      <div class="guest-title">👤 受邀人${cn}</div>
-      <div class="field" style="margin-bottom:12px">
-        <input class="input" id="g${n}name" type="text" placeholder="姓名" maxlength="20">
-      </div>
-      <div class="field" style="margin-bottom:12px">
-        <div class="label" style="margin-bottom:6px">身份</div>
-        <div class="chips" id="g${n}type">
-          <div class="chip" data-val="聖徒" onclick="pick(this,'g${n}type',null)">聖徒</div>
-          <div class="chip" data-val="福音朋友" onclick="pick(this,'g${n}type',null)">福音朋友</div>
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:12px">
-        <div class="label" style="margin-bottom:6px">年齡</div>
-        <select class="input" id="g${n}age">
-          <option value="">請選擇</option>
-          <option value="青職">青職</option>
-          <option value="壯年">壯年</option>
-          <option value="年長">年長</option>
-          <option value="青少年">青少年</option>
-          <option value="大專">大專</option>
-        </select>
-      </div>
-      <div class="field" style="margin-bottom:0">
-        <div class="label" style="margin-bottom:6px">出席 / 用餐</div>
-        <div class="check-row">
-          <label class="check-opt"><input type="checkbox" id="g${n}attend"> 出席</label>
-          <label class="check-opt"><input type="checkbox" id="g${n}meal"> 用餐</label>
-        </div>
-      </div>
-    </div>`;
-}
-
-function ensureGuestCount(n) {
-  const container = document.getElementById('guestContainer');
-  while (guestCount < n) {
-    guestCount++;
-    container.insertAdjacentHTML('beforeend', guestSectionHTML(guestCount));
-  }
-}
-
-function addGuest() {
-  ensureGuestCount(guestCount + 1);
-  const newSection = document.getElementById('gs' + guestCount);
-  if (newSection) newSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-function fillGuests(guests) {
-  // Clear existing sections
-  const container = document.getElementById('guestContainer');
-  container.innerHTML = '';
-  guestCount = 0;
-  // Clear sel for guest types
-  Object.keys(sel).forEach(k => { if (k.startsWith('g') && k.endsWith('type')) delete sel[k]; });
-
-  const needed = Math.max(1, guests.length);
-  ensureGuestCount(needed);
-
-  // 回填邀約人的區（取第一位受邀人的 district）
-  if (guests.length > 0 && guests[0].district) {
-    const dc = document.querySelector('#districtGroup .chip[data-val="' + guests[0].district + '"]');
-    if (dc) pick(dc, 'districtGroup', 'districtErr');
-  }
-
-  guests.forEach((g, i) => {
-    const n = i + 1;
-    const nameEl = document.getElementById('g' + n + 'name');
-    const ageEl  = document.getElementById('g' + n + 'age');
-    if (nameEl) nameEl.value = g.name || '';
-    if (ageEl && g.age) ageEl.value = g.age;
-    // 回填身份 chip
-    if (g.type) {
-      const tc = document.querySelector('#g' + n + 'type .chip[data-val="' + g.type + '"]');
-      if (tc) pick(tc, 'g' + n + 'type', null);
-    }
-  });
-}
-
-// ── Chip 選取 ─────────────────────────────────────────────
-
-function pick(chip, groupId, errId) {
-  document.querySelectorAll('#' + groupId + ' .chip').forEach(c => c.classList.remove('on', 'err-border'));
-  chip.classList.add('on');
-  sel[groupId] = chip.dataset.val;
-  if (errId) document.getElementById(errId).classList.remove('show');
-}
-
-// ── 查詢舊資料（統一走 FRIEND_URL，同步設定 editMode）────────
-
-function queryRecord() {
-  const qname = document.getElementById('queryName').value.trim();
-  const msg = document.getElementById('queryMsg');
-  if (!qname) { msg.style.display = 'block'; msg.style.color = 'var(--red)'; msg.textContent = '請輸入姓名'; return; }
-  msg.style.display = 'block'; msg.style.color = '#999'; msg.textContent = '查詢中…';
-  fetch(FRIEND_URL + '?action=queryByInviter&inviter=' + encodeURIComponent(qname))
-    .then(r => r.json())
-    .then(d => {
-      if (d.found) {
-        msg.style.color = 'var(--green)'; msg.textContent = '✅ 找到資料，已帶入表單！';
-        // 設定編輯模式（讓送出時走更新而非新增）
-        currentInviter = d.name || qname;
-        document.getElementById('name').value = currentInviter;
-        editMode = true;
-        editRowIndex = d.rowIndex;
-        loadFromRegistration(d);
-        showEditBanner(true);
-      } else {
-        msg.style.color = 'var(--red)'; msg.textContent = '❌ 找不到「' + qname + '」的報名記錄';
-      }
-    })
-    .catch(() => { msg.style.color = 'var(--red)'; msg.textContent = '查詢失敗，請稍後再試'; });
-}
-
-function loadData(d) {
-  document.getElementById('name').value  = d.name  || '';
-  document.getElementById('notes').value = d.notes || '';
-  document.getElementById('dish').value  = d.dish  || '';
-  document.getElementById('hostAttend').checked = d.hostAttend === '出席';
-  document.getElementById('hostMeal').checked   = d.hostMeal   === '用餐';
-
-  const dc = document.querySelector('#districtGroup .chip[data-val="' + d.district + '"]');
-  if (dc) pick(dc, 'districtGroup', 'districtErr');
-
-  // Clear and rebuild guest sections
-  const container = document.getElementById('guestContainer');
-  container.innerHTML = '';
-  guestCount = 0;
-  Object.keys(sel).forEach(k => { if (k.startsWith('g') && k.endsWith('type')) delete sel[k]; });
-
-  const count = parseInt(d.guestCount) || 0;
-  ensureGuestCount(Math.max(1, count));
-
-  for (let n = 1; n <= count; n++) {
-    const nameEl   = document.getElementById('g' + n + 'name');
-    const ageEl    = document.getElementById('g' + n + 'age');
-    const attendEl = document.getElementById('g' + n + 'attend');
-    const mealEl   = document.getElementById('g' + n + 'meal');
-    if (nameEl)   nameEl.value   = d['guest' + n + 'name'] || '';
-    if (ageEl)    ageEl.value    = d['guest' + n + 'age']  || '';
-    if (attendEl) attendEl.checked = d['guest' + n + 'attend'] === '出席';
-    if (mealEl)   mealEl.checked   = d['guest' + n + 'meal']   === '用餐';
-    const tc = document.querySelector('#g' + n + 'type .chip[data-val="' + d['guest' + n + 'type'] + '"]');
-    if (tc) pick(tc, 'g' + n + 'type', null);
-  }
-}
-
-// ── 送出表單 ──────────────────────────────────────────────
-
-function submitForm() {
-  let valid = true;
-  const name = document.getElementById('name').value.trim();
-  if (!name) {
-    document.getElementById('name').classList.add('err');
-    document.getElementById('nameErr').classList.add('show');
-    valid = false;
-  } else {
-    document.getElementById('name').classList.remove('err');
-    document.getElementById('nameErr').classList.remove('show');
-  }
-  if (!sel['districtGroup']) {
-    document.getElementById('districtErr').classList.add('show');
-    document.querySelectorAll('#districtGroup .chip').forEach(c => c.classList.add('err-border'));
-    valid = false;
-  }
-  if (!valid) return;
-
-  const btn = document.getElementById('submitBtn');
-  btn.disabled = true;
-  btn.textContent = '送出中…';
-
-  const payload = {
-    name,
-    district:    sel['districtGroup'] || '',
-    hostAttend:  document.getElementById('hostAttend').checked,
-    hostMeal:    document.getElementById('hostMeal').checked,
-    dish:        document.getElementById('dish').value.trim(),
-    notes:       document.getElementById('notes').value.trim(),
-    guestCount:  guestCount
+(() => {
+  const CFG = window.APP_CONFIG || {};
+  const FN_URL = `${CFG.SUPABASE_URL}/functions/v1/registration`;
+  const DISTRICTS = ["林森", "忠孝", "杭州", "其它"];
+  const IDENTITIES = ["福音朋友", "聖徒"];
+  const AGES = ["青少年", "大專", "青職", "壯年", "年長"];
+  const DISH_CATS = ["主菜", "青菜", "水果", "點心", "飲料", "其他"];
+  const ICON = {
+    cal: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    pin: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    trash: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   };
 
-  for (let n = 1; n <= guestCount; n++) {
-    payload['guest' + n + 'name']   = (document.getElementById('g' + n + 'name')?.value || '').trim();
-    payload['guest' + n + 'type']   = sel['g' + n + 'type'] || '';
-    payload['guest' + n + 'age']    = document.getElementById('g' + n + 'age')?.value    || '';
-    payload['guest' + n + 'attend'] = document.getElementById('g' + n + 'attend')?.checked || false;
-    payload['guest' + n + 'meal']   = document.getElementById('g' + n + 'meal')?.checked  || false;
-  }
-
-  // 修改模式：帶入原記錄行號（後端用於 UPDATE）
-  payload.editRowIndex = editMode ? editRowIndex : null;
-
-  // 偵測新受邀人（不在 DB 快取中的），送出後回寫 DB
-  const dbGuests = guestCache[currentInviter] || [];
-  const dbNames  = new Set(dbGuests.map(g => g.name));
-  const newGuests = [];
-  for (let n = 1; n <= guestCount; n++) {
-    const gname = payload['guest' + n + 'name'];
-    const gtype = payload['guest' + n + 'type'];
-    const gage  = payload['guest' + n + 'age'];
-    if (gname && !dbNames.has(gname)) {
-      newGuests.push({ name: gname, type: gtype || '', age: gage || '' });
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") e.className = v;
+      else if (k === "html") e.innerHTML = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else if (k === "checked" || k === "value" || k === "disabled") e[k] = v;
+      else e.setAttribute(k, v);
     }
-  }
-  payload.newGuests = newGuests;
+    for (const kid of kids.flat()) if (kid != null) e.append(kid);
+    return e;
+  };
+  const norm = (s) => (s || "").replace(/[\s　]+/g, "");
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
 
-  // 送往我們自己的 FRIEND_URL（支援 UPDATE + DB 回寫）
-  fetch(FRIEND_URL, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).then(() => showSuccess(payload)).catch(() => showSuccess(payload));
-}
+  const S = {
+    events: [], event: null, district: null, name: "",
+    lookup: null,          // { found, list:[{contact_id,name,invited}], registration }
+    picked: new Map(),     // contact_id → { will_attend, meal }
+    newGuests: [],         // { name, identity, age_group, will_attend, meal }
+    dishes: [],            // { category, dish_name, quantity, note }
+    lastSaved: null,
+  };
 
-// ── 成功畫面 ──────────────────────────────────────────────
-
-function showSuccess(d) {
-  let html = '<strong>姓名：</strong>' + d.name + ' <strong>區：</strong>' + d.district +
-             (d.hostAttend ? ' 出席' : '') + (d.hostMeal ? ' 用餐' : '') + '<br>';
-
-  for (let n = 1; n <= (d.guestCount || 0); n++) {
-    const gname = d['guest' + n + 'name'];
-    if (gname) {
-      const cn = CHINESE_NUMS[n - 1] || String(n);
-      html += '<strong>受邀人' + cn + '：</strong>' + gname +
-              (d['guest' + n + 'type'] ? ' ' + d['guest' + n + 'type'] : '') +
-              (d['guest' + n + 'age']  ? ' ' + d['guest' + n + 'age']  : '') +
-              (d['guest' + n + 'attend'] ? ' 出席' : '') +
-              (d['guest' + n + 'meal']   ? ' 用餐' : '') + '<br>';
-    }
-  }
-  if (d.dish)  html += '<strong>預計帶的菜：</strong>' + d.dish + '<br>';
-  if (d.notes) html += '<strong>備註：</strong>' + d.notes;
-
-  const editUrl = window.location.origin + window.location.pathname + buildParams(d);
-  document.getElementById('editLink').textContent = editUrl;
-  document.getElementById('editLink').setAttribute('data-url', editUrl);
-
-  document.getElementById('formCard').style.display   = 'none';
-  document.getElementById('submitWrap').style.display = 'none';
-  document.getElementById('successDetail').innerHTML  = html;
-  document.getElementById('successCard').classList.add('show');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-// ── 修改連結 ──────────────────────────────────────────────
-
-function buildParams(d) {
-  let p = '?name=' + enc(d.name) +
-          '&district=' + enc(d.district) +
-          '&hostAttend=' + (d.hostAttend ? '1' : '0') +
-          '&hostMeal='   + (d.hostMeal   ? '1' : '0') +
-          '&guestCount=' + (d.guestCount || 0) +
-          '&dish='  + enc(d.dish) +
-          '&notes=' + enc(d.notes) +
-          (d.editRowIndex ? '&rowIndex=' + d.editRowIndex : '');
-  for (let n = 1; n <= (d.guestCount || 0); n++) {
-    p += '&g' + n + 'name='   + enc(d['guest' + n + 'name']) +
-         '&g' + n + 'type='   + enc(d['guest' + n + 'type']) +
-         '&g' + n + 'age='    + enc(d['guest' + n + 'age']) +
-         '&g' + n + 'attend=' + (d['guest' + n + 'attend'] ? '1' : '0') +
-         '&g' + n + 'meal='   + (d['guest' + n + 'meal']   ? '1' : '0');
-  }
-  return p;
-}
-function enc(v) { return encodeURIComponent(v || ''); }
-
-function copyLink() {
-  const url = document.getElementById('editLink').getAttribute('data-url');
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(url).then(() => {
-      const btn = document.querySelector('.copy-btn');
-      btn.textContent = '✅ 已複製！';
-      setTimeout(() => btn.textContent = '複製修改連結', 2000);
-    });
-  } else {
-    const ta = document.createElement('textarea');
-    ta.value = url; document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); document.body.removeChild(ta);
-    const btn = document.querySelector('.copy-btn');
-    btn.textContent = '✅ 已複製！';
-    setTimeout(() => btn.textContent = '複製修改連結', 2000);
-  }
-}
-
-// ── 重置 ──────────────────────────────────────────────────
-
-function resetForm() {
-  document.getElementById('name').value  = '';
-  document.getElementById('dish').value  = '';
-  document.getElementById('notes').value = '';
-  document.getElementById('hostAttend').checked = false;
-  document.getElementById('hostMeal').checked   = false;
-
-  document.querySelectorAll('#districtGroup .chip').forEach(c => c.classList.remove('on', 'err-border'));
-  delete sel['districtGroup'];
-
-  // Rebuild with 1 empty guest section
-  const container = document.getElementById('guestContainer');
-  container.innerHTML = '';
-  guestCount = 0;
-  Object.keys(sel).forEach(k => { if (k.startsWith('g') && k.endsWith('type')) delete sel[k]; });
-  ensureGuestCount(1);
-
-  document.querySelectorAll('.err-msg').forEach(e => e.classList.remove('show'));
-  document.querySelectorAll('.input').forEach(i => i.classList.remove('err'));
-
-  document.getElementById('formCard').style.display   = 'block';
-  document.getElementById('submitWrap').style.display = 'block';
-  document.getElementById('submitBtn').disabled = false;
-  document.getElementById('submitBtn').textContent = '✅ 送出報名';
-  document.getElementById('successCard').classList.remove('show');
-}
-
-// ── 邀約人自動完成 ────────────────────────────────────────
-
-let inviterCache = null;   // 邀約人名單快取
-const guestCache = {};     // 受邀人快取 { 邀約人名: [{name,age,type,district}] }
-let editMode = false;      // 是否為修改既有報名模式
-let editRowIndex = null;   // 既有報名在資料表的行號
-let currentInviter = '';   // 目前選取的邀約人
-
-function preloadInviterList() {
-  // 一次 API 呼叫取回全部邀約人名單 + 受邀人（含身份、區）
-  fetch(FRIEND_URL + '?action=allFriendData')
-    .then(r => r.json())
-    .then(d => {
-      inviterCache = d.inviterList || [];
-      const guestMap = d.guestMap || {};
-      Object.keys(guestMap).forEach(name => {
-        guestCache[name] = guestMap[name];
+  async function api(action, data = {}) {
+    let res;
+    try {
+      res = await fetch(FN_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: CFG.SUPABASE_ANON_KEY || "" },
+        body: JSON.stringify({ action, ...data }),
       });
-    })
-    .catch(() => { inviterCache = []; });
-}
-
-function onInviterInput(val) {
-  clearGuests();
-  const q = val.trim();
-  if (!q) { hideDropdown(); return; }
-
-  if (inviterCache !== null) {
-    // 快取已載入，直接前端過濾，零等待
-    const ql = q.toLowerCase();
-    const matched = inviterCache.filter(n => n.toLowerCase().includes(ql));
-    showDropdown(matched, q);
-  } else {
-    // 快取還沒好（通常不會發生），fallback 到 API
-    fetch(SCRIPT_URL + '?action=inviterList&query=' + encodeURIComponent(q))
-      .then(r => r.json())
-      .then(d => showDropdown(d.list || [], q))
-      .catch(() => {});
+    } catch {
+      throw new Error("網路連線失敗，請確認網路後再試一次");
+    }
+    let body = {};
+    try { body = await res.json(); } catch {}
+    if (!res.ok || body.ok === false) throw new Error(body.error || "系統忙碌，請稍後再試");
+    return body;
   }
-}
 
-function clearGuests() {
-  const container = document.getElementById('guestContainer');
-  container.innerHTML = '';
-  guestCount = 0;
-  Object.keys(sel).forEach(k => { if (k.startsWith('g') && k.endsWith('type')) delete sel[k]; });
-  ensureGuestCount(1);
-}
+  function toast(msg) {
+    const t = el("div", { class: "toast", role: "status" }, msg);
+    document.body.append(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  function show(view) {
+    for (const v of ["view-start", "view-form", "view-done", "view-list"]) $(v).classList.toggle("hidden", v !== view);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  function showErr(id, msg) { const e = $(id); e.textContent = msg || ""; e.classList.toggle("hidden", !msg); }
+  function busy(btn, on, text) {
+    if (on) { btn.dataset.text = btn.textContent; btn.disabled = true; btn.replaceChildren(el("span", { class: "spinner" }), text || "處理中…"); }
+    else { btn.disabled = false; btn.textContent = btn.dataset.text || btn.textContent; }
+  }
+  // 可選可取消的膠囊按鈕（allowNone=true 時再按一次取消）
+  function pillGroup(container, options, current, onPick, allowNone) {
+    container.replaceChildren(...options.map((o) =>
+      el("button", { type: "button", class: "pill" + (o === current ? " on" : ""), "aria-pressed": String(o === current),
+        onclick: () => onPick(o === current && allowNone ? null : o) }, o)));
+  }
+  // 勾選方塊外框跟著勾選狀態變色
+  function syncOn(input) { input.closest("label")?.classList.toggle("on", input.checked); }
 
-function showDropdown(list, query) {
-  const dd = document.getElementById('acDropdown');
-  dd.innerHTML = '';
-  list.forEach(name => {
-    const item = document.createElement('div');
-    item.className = 'ac-item';
-    item.textContent = name;
-    item.onmousedown = (e) => { e.preventDefault(); selectInviter(name); };
-    dd.appendChild(item);
+  // ---------- 活動 ----------
+  const WD = ["日", "一", "二", "三", "四", "五", "六"];
+  function fmtDate(d) {
+    const x = new Date(d + "T00:00:00");
+    return `${x.getMonth() + 1}/${x.getDate()}（${WD[x.getDay()]}）`;
+  }
+  function fmtDateLong(d) {
+    const x = new Date(d + "T00:00:00");
+    return `${x.getMonth() + 1}月${x.getDate()}日（${WD[x.getDay()]}）`;
+  }
+  function renderEvent() {
+    const e = S.event;
+    $("ev-name").textContent = e.name;
+    $("ev-slogan").textContent = e.slogan || "";
+    $("ev-slogan").classList.toggle("hidden", !e.slogan);
+    $("ev-when").innerHTML = ICON.cal;
+    $("ev-when").append(el("span", {}, `${fmtDateLong(e.date)} ${e.time || ""}`.trim()));
+    $("ev-where").innerHTML = ICON.pin;
+    $("ev-where").append(el("span", {}, e.location || ""));
+    $("ev-where").classList.toggle("hidden", !e.location);
+    $("ev-remark").textContent = e.remark || "";
+    $("ev-remark").classList.toggle("hidden", !e.remark);
+    $("form-ev").textContent = `${e.name}・邀約人`;
+    $("list-ev").textContent = e.name;
+    document.title = `${e.name}－報名`;
+    if (S.events.length > 1) {
+      $("event-picker").classList.remove("hidden");
+      $("event-chips").replaceChildren(...S.events.map((x) =>
+        el("button", { type: "button", class: "ev-chip" + (x.id === e.id ? " on" : ""), "aria-pressed": String(x.id === e.id), onclick: () => pickEvent(x.id) },
+          x.name)));
+    }
+    for (const m of document.querySelectorAll(".meal-only")) m.classList.toggle("hidden", !e.has_meal);
+  }
+  function pickEvent(id) {
+    S.event = S.events.find((x) => x.id === id);
+    store.set("last_event", String(id));
+    renderEvent();
+  }
+
+  // ---------- 第一步 ----------
+  function renderDistricts() {
+    $("district-chips").replaceChildren(...DISTRICTS.map((d) =>
+      el("button", { type: "button", class: "district" + (d === S.district ? " on" : ""), "aria-pressed": String(d === S.district),
+        onclick: () => { S.district = d; store.set("last_district", d); renderDistricts(); hideAc(); showErr("start-err", ""); } }, d)));
+  }
+  let acTimer = null, acSeq = 0;
+  function hideAc() { $("ac-list").classList.add("hidden"); }
+  function acItem(n, q) {
+    const hit = n.startsWith(q) ? q : "";
+    return el("button", { type: "button", role: "option", class: "ac-item",
+      onmousedown: (ev) => { ev.preventDefault(); $("name").value = n; hideAc(); } },
+      el("span", {}, hit ? el("strong", {}, hit) : null, n.slice(hit.length)),
+      el("span", { class: "d" }, `${S.district}區`));
+  }
+  $("name").addEventListener("input", () => {
+    clearTimeout(acTimer);
+    const q = norm($("name").value);
+    if (!q || !S.district) return hideAc();
+    acTimer = setTimeout(async () => {
+      const seq = ++acSeq;
+      try {
+        const { names } = await api("suggest", { district: S.district, prefix: q });
+        if (seq !== acSeq) return;
+        if (!names.length) return hideAc();
+        $("ac-list").replaceChildren(...names.map((n) => acItem(n, q)));
+        $("ac-list").classList.remove("hidden");
+      } catch { hideAc(); }
+    }, 250);
   });
-  const exact = list.some(n => n === query);
-  if (!exact && query) {
-    const item = document.createElement('div');
-    item.className = 'ac-item new-item';
-    // 安全：用 textContent + DOM 組合，避免 XSS
-    item.textContent = '➕ 新增邀約人：';
-    const sp = document.createElement('span');
-    sp.textContent = query;
-    item.appendChild(sp);
-    item.onmousedown = (e) => { e.preventDefault(); addAndSelectInviter(query); };
-    dd.appendChild(item);
+  $("name").addEventListener("blur", () => setTimeout(hideAc, 150));
+
+  function readStart() {
+    const name = norm($("name").value);
+    if (!S.district) { showErr("start-err", "請先選擇您的區"); return false; }
+    if (!name) { showErr("start-err", "請輸入您的姓名"); return false; }
+    showErr("start-err", "");
+    S.name = name;
+    store.set("last_name", name);
+    return true;
   }
-  dd.classList.toggle('show', dd.children.length > 0);
-}
 
-function hideDropdown() {
-  const dd = document.getElementById('acDropdown');
-  if (dd) dd.classList.remove('show');
-}
-function hideDropdownDelay() { setTimeout(hideDropdown, 200); }
+  async function doLookup() {
+    S.lookup = await api("lookup", { event_id: S.event.id, name: S.name, district: S.district });
+  }
 
-function selectInviter(name) {
-  document.getElementById('name').value = name;
-  currentInviter = name;
-  hideDropdown();
-
-  // Phase 1：先查資料表是否曾填過
-  fetch(FRIEND_URL + '?action=queryByInviter&inviter=' + encodeURIComponent(name))
-    .then(r => r.json())
-    .then(d => {
-      if (d.found) {
-        // 找到既有記錄 → 修改模式
-        editMode = true;
-        editRowIndex = d.rowIndex;
-        loadFromRegistration(d);
-        showEditBanner(true);
+  async function startForm(ev) {
+    if (!readStart()) { show("view-start"); return; }
+    const btn = ev?.currentTarget instanceof HTMLButtonElement ? ev.currentTarget : $("btn-start");
+    busy(btn, true, "讀取您的名單…");
+    try {
+      await doLookup();
+      const reg = S.lookup.registration;
+      S.picked = new Map();
+      S.newGuests = [];
+      S.dishes = [];
+      if (reg) {
+        for (const g of reg.guests) S.picked.set(g.contact_id, { will_attend: g.will_attend, meal: g.meal });
+        S.dishes = reg.dishes.map((d) => ({ ...d }));
+        $("host-attend").checked = reg.host_attend;
+        $("host-meal").checked = reg.host_meal;
+        $("note").value = reg.note || "";
       } else {
-        // 未填過 → 從 DB 快取帶入基本資料（無出席用餐）
-        editMode = false;
-        editRowIndex = null;
-        showEditBanner(false);
-        fillGuests(guestCache[name] || []);
+        $("host-attend").checked = true;
+        $("host-meal").checked = !!S.event.has_meal;
+        $("note").value = "";
       }
-    })
-    .catch(() => {
-      // 查詢失敗 fallback 到 DB 快取
-      editMode = false;
-      editRowIndex = null;
-      showEditBanner(false);
-      fillGuests(guestCache[name] || []);
-    });
-}
+      syncOn($("host-attend")); syncOn($("host-meal"));
+      if (S.event.needs_dish && !S.dishes.length) S.dishes.push(blankDish());
+      $("who").replaceChildren(S.name, el("span", {}, `${S.district}區`));
+      if (reg) {
+        const when = reg.updated_at || reg.created_at;
+        $("edit-notice-text").textContent = `找到您這次的報名${when ? `（${fmtStamp(when)} 最後修改）` : ""}，修改後按下方「送出修改」即可。`;
+      }
+      $("edit-notice").classList.toggle("hidden", !reg);
+      $("btn-submit").textContent = reg ? "送出修改" : "送出報名";
+      renderList(); renderNewGuests(); renderDishes();
+      showErr("form-err", "");
+      show("view-form");
+    } catch (e) {
+      show("view-start");
+      showErr("start-err", e.message);
+    } finally { busy(btn, false); }
+  }
+  function fmtStamp(s) {
+    const x = new Date(s);
+    return isNaN(x) ? "" : `${x.getMonth() + 1}/${x.getDate()}`;
+  }
 
-// 從既有報名記錄載入（含出席/用餐）
-function loadFromRegistration(d) {
-  // 區
-  const dc = document.querySelector('#districtGroup .chip[data-val="' + d.district + '"]');
-  if (dc) pick(dc, 'districtGroup', 'districtErr');
-  // 邀約人出席/用餐
-  document.getElementById('hostAttend').checked = d.hostAttend === '出席';
-  document.getElementById('hostMeal').checked   = d.hostMeal   === '用餐';
-  // 帶菜/備註
-  document.getElementById('dish').value  = d.dish  || '';
-  document.getElementById('notes').value = d.notes || '';
-  // 受邀人
-  const container = document.getElementById('guestContainer');
-  container.innerHTML = '';
-  guestCount = 0;
-  Object.keys(sel).forEach(k => { if (k.startsWith('g') && k.endsWith('type')) delete sel[k]; });
-  const guests = d.guests || [];
-  ensureGuestCount(Math.max(1, guests.length));
-  guests.forEach((g, i) => {
-    const n = i + 1;
-    const nameEl   = document.getElementById('g' + n + 'name');
-    const ageEl    = document.getElementById('g' + n + 'age');
-    const attendEl = document.getElementById('g' + n + 'attend');
-    const mealEl   = document.getElementById('g' + n + 'meal');
-    if (nameEl)   nameEl.value     = g.name   || '';
-    if (ageEl)    ageEl.value      = g.age    || '';
-    if (attendEl) attendEl.checked = g.attend === '出席';
-    if (mealEl)   mealEl.checked   = g.meal   === '用餐';
-    if (g.type) {
-      const tc = document.querySelector('#g' + n + 'type .chip[data-val="' + g.type + '"]');
-      if (tc) pick(tc, 'g' + n + 'type', null);
+  // ---------- 報名表 ----------
+  function chk(label, obj, key) {
+    const input = el("input", { type: "checkbox", checked: !!obj[key], onchange: (e) => { obj[key] = e.target.checked; syncOn(e.target); updateFoot(); } });
+    const l = el("label", { class: "chk" + (obj[key] ? " on" : "") }, input, label);
+    return l;
+  }
+  function attendMeal(obj) {
+    return [chk("會出席", obj, "will_attend"), S.event.has_meal ? chk("用餐", obj, "meal") : null];
+  }
+  function renderList() {
+    const list = S.lookup.list;
+    $("list-hint").textContent = list.length ? "從您的名單勾選這次要邀約的人。" : "";
+    $("list-hint").classList.toggle("hidden", !list.length);
+    $("list-count").replaceChildren(...(list.length ? ["已勾選 ", el("strong", {}, String(S.picked.size)), ` / ${list.length}`] : []));
+    if (!list.length) {
+      $("list").replaceChildren(el("div", { class: "empty" }, "您的名單目前是空的，請在下方新增受邀人。"));
+    } else {
+      $("list").replaceChildren(...list.map((p) => {
+        const sel = S.picked.get(p.contact_id);
+        return el("div", { class: "person" + (sel ? " on" : "") },
+          el("label", { class: "top" },
+            el("input", { type: "checkbox", checked: !!sel, onchange: (e) => {
+              if (e.target.checked) S.picked.set(p.contact_id, { will_attend: true, meal: !!S.event.has_meal });
+              else S.picked.delete(p.contact_id);
+              renderList();
+            } }),
+            el("span", {}, p.name)),
+          sel ? el("div", { class: "opts" }, attendMeal(sel)) : null);
+      }));
     }
-  });
-}
-
-// 顯示/隱藏「修改模式」提示橫幅
-function showEditBanner(show) {
-  let banner = document.getElementById('editBanner');
-  if (!banner) {
-    banner = document.createElement('div');
-    banner.id = 'editBanner';
-    banner.style.cssText = 'background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:9px 14px;font-size:13px;color:#856404;margin-bottom:10px;';
-    const fc = document.getElementById('formCard');
-    fc.insertBefore(banner, fc.firstChild);
+    updateFoot();
   }
-  banner.textContent = '✏️ 找到上次報名記錄，修改後送出即可更新';
-  banner.style.display = show ? '' : 'none';
-}
+  function blankGuest() { return { name: "", identity: "福音朋友", age_group: null, will_attend: true, meal: !!S.event.has_meal }; }
+  function renderNewGuests() {
+    $("newguests").replaceChildren(...S.newGuests.map((g, i) => {
+      const idPills = el("div", { class: "pills" });
+      const agePills = el("div", { class: "pills" });
+      const paintId = () => pillGroup(idPills, IDENTITIES, g.identity, (v) => { g.identity = v; paintId(); }, true);
+      const paintAge = () => pillGroup(agePills, AGES, g.age_group, (v) => { g.age_group = v; paintAge(); }, true);
+      paintId(); paintAge();
+      const nameId = `ng-${i}`;
+      return el("div", { class: "newguest" },
+        el("div", { class: "row" },
+          el("label", { class: "sr", for: nameId }, "受邀人姓名"),
+          el("input", { class: "input", id: nameId, placeholder: "受邀人姓名", maxlength: "30", value: g.name, oninput: (e) => { g.name = e.target.value; updateFoot(); } }),
+          el("button", { type: "button", class: "icon-btn sq", "aria-label": "刪除這位", html: ICON.trash, onclick: () => { S.newGuests.splice(i, 1); renderNewGuests(); } })),
+        el("div", { class: "field" }, el("span", { class: "lbl sm" }, "身份"), idPills),
+        el("div", { class: "field" }, el("span", { class: "lbl sm" }, "年齡層"), agePills),
+        el("div", { class: "pills" }, attendMeal(g)));
+    }));
+    updateFoot();
+  }
+  function blankDish() { return { category: "主菜", dish_name: "", quantity: "", note: "" }; }
+  function renderDishes() {
+    $("dish-card").classList.toggle("hidden", !S.event.needs_dish);
+    if (!S.event.needs_dish) return;
+    $("dish-note").textContent = S.event.dish_note || "";
+    $("dish-note").classList.toggle("hidden", !S.event.dish_note);
+    $("dishes").replaceChildren(...S.dishes.map((d, i) => el("div", { class: "dish" },
+      el("div", { class: "row" },
+        el("select", { class: "input", "aria-label": "菜色類別", onchange: (e) => { d.category = e.target.value; } },
+          ...DISH_CATS.map((c) => el("option", c === d.category ? { value: c, selected: "" } : { value: c }, c))),
+        el("input", { class: "input", "aria-label": "菜名", placeholder: "菜名，例：滷味", maxlength: "50", value: d.dish_name || "", oninput: (e) => { d.dish_name = e.target.value; } })),
+      el("div", { class: "row" },
+        el("input", { class: "input", "aria-label": "份量", placeholder: "份量（選填），例：10 人份", maxlength: "30", value: d.quantity || "", oninput: (e) => { d.quantity = e.target.value; } }),
+        el("button", { type: "button", class: "icon-btn sq", "aria-label": "刪除這道菜", html: ICON.trash, onclick: () => { S.dishes.splice(i, 1); renderDishes(); } })))));
+  }
+  function attendCount() {
+    let n = $("host-attend").checked ? 1 : 0;
+    for (const o of S.picked.values()) if (o.will_attend) n++;
+    for (const g of S.newGuests) if (norm(g.name) && g.will_attend) n++;
+    return n;
+  }
+  function updateFoot() { $("foot-n").textContent = attendCount(); }
 
-function addAndSelectInviter(name) {
-  // 只設定名字，不立即寫入 DB（送出時由 syncNewGuestsToDB_ 處理）
-  document.getElementById('name').value = name;
-  currentInviter = name;
-  editMode = false;
-  editRowIndex = null;
-  showEditBanner(false);
-  hideDropdown();
-}
+  async function submit() {
+    const btn = $("btn-submit");
+    const pending = S.newGuests.filter((g) => norm(g.name));
+    const halfFilled = S.newGuests.some((g) => !norm(g.name) && g.age_group);
+    if (halfFilled) return showErr("form-err", "有受邀人沒有填姓名，請填寫姓名或按垃圾桶刪除");
+    showErr("form-err", "");
+    const payload = {
+      event_id: S.event.id, name: S.name, district: S.district,
+      host_attend: $("host-attend").checked, host_meal: $("host-meal").checked, note: $("note").value,
+      guests: [
+        ...[...S.picked].map(([contact_id, o]) => ({ contact_id, ...o })),
+        ...pending.map((g) => ({ name: norm(g.name), identity: g.identity || "", age_group: g.age_group || "", will_attend: g.will_attend, meal: g.meal })),
+      ],
+      dishes: S.event.needs_dish ? S.dishes.filter((d) => (d.dish_name || "").trim()) : [],
+    };
+    busy(btn, true, "送出中…");
+    try {
+      const r = await api("save", payload);
+      S.lastSaved = { payload, result: r };
+      renderDone();
+      show("view-done");
+    } catch (e) {
+      showErr("form-err", e.message);
+      $("form-err").scrollIntoView({ block: "center", behavior: "smooth" });
+    } finally { busy(btn, false); }
+  }
 
-document.getElementById('name').addEventListener('input', function () {
-  this.classList.remove('err');
-  document.getElementById('nameErr').classList.remove('show');
-});
+  function renderDone() {
+    const { payload, result } = S.lastSaved;
+    const listNames = new Map(S.lookup.list.map((p) => [p.contact_id, p.name]));
+    const names = payload.guests.map((g) => g.contact_id ? listNames.get(g.contact_id) : g.name);
+    const attend = payload.guests.filter((g) => g.will_attend).length + (payload.host_attend ? 1 : 0);
+    const newNames = payload.guests.filter((g) => !g.contact_id).map((g) => g.name);
+    const row = (k, v) => el("div", { class: "r" }, el("span", { class: "k" }, k), el("span", { class: "v" }, v));
+    $("done-title").textContent = result.created ? "報名完成" : "修改完成";
+    $("done-summary").replaceChildren(
+      row("活動", S.event.name),
+      row("邀約人", `${S.name}・${S.district}區・${payload.host_attend ? "出席" : "不出席"}`),
+      row(`受邀人 ${names.length} 位`, names.join("、") || "（無）"),
+      row("預計出席", `${attend} 人`),
+      payload.dishes.length ? row("帶菜", payload.dishes.map((d) => d.dish_name).join("、")) : null);
+    const n = result.new_contacts || 0;
+    $("done-new").classList.toggle("hidden", !n);
+    $("done-new-text").textContent = n ? `已將 ${n} 位新朋友${newNames.length ? `（${newNames.join("、")}）` : ""}加入您的名單` : "";
+  }
 
-// ── 從 URL 載入（修改模式） ───────────────────────────────
+  // ---------- 我的名單 ----------
+  async function openList(ev) {
+    if (!readStart()) { show("view-start"); return; }
+    const btn = ev?.currentTarget instanceof HTMLButtonElement ? ev.currentTarget : $("btn-mylist");
+    busy(btn, true, "讀取名單…");
+    try {
+      await doLookup();
+      renderMyList();
+      show("view-list");
+    } catch (e) { show("view-start"); showErr("start-err", e.message); }
+    finally { busy(btn, false); }
+  }
+  let nc = { identity: "福音朋友", age_group: null };
+  function renderMyList() {
+    const list = S.lookup.list;
+    $("list-who").textContent = `${S.name}的名單`;
+    $("list-sub").textContent = `${S.district}區・共 ${list.length} 位朋友`;
+    const left = list.filter((p) => !p.invited), done = list.filter((p) => p.invited);
+    $("cnt-left").textContent = left.length;
+    $("cnt-done").textContent = done.length;
+    const rows = (arr, empty) => arr.length
+      ? arr.map((p) => el("div", { class: "list-row" }, el("span", {}, p.name), el("span", { class: "tag" + (p.invited ? " on" : "") }, p.invited ? "已邀約" : "未邀約")))
+      : [el("div", { class: "empty", style: "margin-top:4px" }, empty)];
+    $("list-left").replaceChildren(...rows(left, list.length ? "名單中的朋友這次都邀約了，感謝主。" : "名單目前是空的，可以在下方新增。"));
+    $("list-done").replaceChildren(...rows(done, "這次活動還沒有邀約任何人。"));
+    pillGroup($("nc-identity"), IDENTITIES, nc.identity, (v) => { nc.identity = v; renderMyList(); }, true);
+    pillGroup($("nc-age"), AGES, nc.age_group, (v) => { nc.age_group = v; renderMyList(); }, true);
+  }
+  async function addContact() {
+    const name = norm($("nc-name").value);
+    if (!name) return showErr("nc-err", "請填寫朋友的姓名");
+    showErr("nc-err", "");
+    const btn = $("btn-nc");
+    busy(btn, true, "加入中…");
+    try {
+      const r = await api("addContact", { name: S.name, district: S.district, contact_name: name,
+        identity: nc.identity || "", age_group: nc.age_group || "", contact_note: $("nc-note").value });
+      toast(r.existed ? `「${name}」已經在您的名單裡` : `已將「${name}」加入名單`);
+      $("nc-name").value = ""; $("nc-note").value = ""; nc = { identity: "福音朋友", age_group: null };
+      await doLookup();
+      renderMyList();
+    } catch (e) { showErr("nc-err", e.message); }
+    finally { busy(btn, false); }
+  }
 
-window.addEventListener('DOMContentLoaded', () => {
-  // 初始化一組空白受邀人
-  ensureGuestCount(1);
-  // 預載邀約人名單（之後輸入時前端過濾，即時顯示）
-  preloadInviterList();
+  // ---------- 事件 ----------
+  $("btn-start").onclick = startForm;
+  $("btn-mylist").onclick = openList;
+  $("btn-change").onclick = () => show("view-start");
+  $("btn-add-guest").onclick = () => { S.newGuests.push(blankGuest()); renderNewGuests(); $("newguests").lastChild?.querySelector("input")?.focus(); };
+  $("btn-add-dish").onclick = () => { S.dishes.push(blankDish()); renderDishes(); };
+  $("btn-submit").onclick = submit;
+  $("btn-edit-again").onclick = startForm;
+  $("btn-done-list").onclick = openList;
+  $("btn-home").onclick = () => { $("name").value = ""; S.name = ""; show("view-start"); $("name").focus(); };
+  $("btn-list-back").onclick = () => show("view-start");
+  $("btn-list-to-form").onclick = startForm;
+  $("btn-nc").onclick = addContact;
+  $("host-attend").onchange = (e) => { syncOn(e.target); updateFoot(); };
+  $("host-meal").onchange = (e) => syncOn(e.target);
+  $("name").addEventListener("keydown", (e) => { if (e.key === "Enter") { hideAc(); startForm(); } });
 
-  const p = new URLSearchParams(window.location.search);
-  if (!p.get('name')) return;
-
-  const urlName = p.get('name') || '';
-  document.getElementById('name').value  = urlName;
-  document.getElementById('notes').value = p.get('notes') || '';
-  document.getElementById('dish').value  = p.get('dish')  || '';
-  document.getElementById('hostAttend').checked = p.get('hostAttend') === '1';
-  document.getElementById('hostMeal').checked   = p.get('hostMeal')   === '1';
-
-  const dc = document.querySelector('#districtGroup .chip[data-val="' + p.get('district') + '"]');
-  if (dc) pick(dc, 'districtGroup', 'districtErr');
-
-  // 推算 guestCount：優先用 URL 參數，舊連結則推算非空的受邀人組數
-  let count = parseInt(p.get('guestCount')) || 0;
-  if (!count) {
-    for (let n = 1; n <= 20; n++) {
-      if (p.get('g' + n + 'name')) count = n; else break;
+  // ---------- 啟動 ----------
+  function fatal(msg) {
+    $("loading").classList.add("hidden");
+    $("fatal-msg").textContent = msg;
+    $("fatal").classList.remove("hidden");
+  }
+  (async () => {
+    try {
+      const { events } = await api("events");
+      if (!events.length) return fatal("目前沒有開放報名的活動。如有疑問請聯絡負責同工。");
+      $("loading").classList.add("hidden");
+      S.events = events;
+      const want = Number(new URLSearchParams(location.search).get("event") || store.get("last_event"));
+      S.event = events.find((e) => e.id === want) || events[0];
+      S.district = DISTRICTS.includes(store.get("last_district")) ? store.get("last_district") : null;
+      $("name").value = store.get("last_name") || "";
+      renderEvent(); renderDistricts();
+      show("view-start");
+    } catch (e) {
+      fatal(e.message);
     }
-  }
-
-  document.getElementById('guestContainer').innerHTML = '';
-  guestCount = 0;
-  ensureGuestCount(Math.max(1, count));
-
-  for (let n = 1; n <= count; n++) {
-    const nameEl   = document.getElementById('g' + n + 'name');
-    const ageEl    = document.getElementById('g' + n + 'age');
-    const attendEl = document.getElementById('g' + n + 'attend');
-    const mealEl   = document.getElementById('g' + n + 'meal');
-    if (nameEl)   nameEl.value     = p.get('g' + n + 'name')   || '';
-    if (ageEl)    ageEl.value      = p.get('g' + n + 'age')    || '';
-    if (attendEl) attendEl.checked = p.get('g' + n + 'attend') === '1';
-    if (mealEl)   mealEl.checked   = p.get('g' + n + 'meal')   === '1';
-    const tc = document.querySelector('#g' + n + 'type .chip[data-val="' + p.get('g' + n + 'type') + '"]');
-    if (tc) pick(tc, 'g' + n + 'type', null);
-  }
-
-  // 若 URL 含 rowIndex（新格式連結），進入更新模式
-  const urlRowIndex = parseInt(p.get('rowIndex'));
-  if (urlRowIndex && urlRowIndex >= 2) {
-    currentInviter = urlName;
-    editMode = true;
-    editRowIndex = urlRowIndex;
-    showEditBanner(true);
-  } else {
-    // 舊格式連結：以邀約人姓名查詢資料表確認是否有記錄
-    if (urlName) {
-      fetch(FRIEND_URL + '?action=queryByInviter&inviter=' + encodeURIComponent(urlName))
-        .then(r => r.json())
-        .then(d => {
-          if (d.found) {
-            currentInviter = urlName;
-            editMode = true;
-            editRowIndex = d.rowIndex;
-            showEditBanner(true);
-          }
-        })
-        .catch(() => {});
-    }
-  }
-});
-</script>
-
-<script>
-// 動態載入活動資訊
-(function () {
-  fetch(FRIEND_URL + '?action=eventInfo')
-    .then(r => r.json())
-    .then(info => {
-      if (info.name) {
-        document.title = info.name + ' 報名';
-        const hn = document.getElementById('headerName');
-        if (hn) hn.textContent = info.name;
-        const et = document.getElementById('eventTitle');
-        if (et) et.textContent = info.name;
-      }
-      const es = document.getElementById('eventSlogan');
-      if (es) {
-        if (info.slogan) { es.textContent = info.slogan; es.style.display = ''; }
-        else { es.style.display = 'none'; }
-      }
-      if (info.fullDate) {
-        // Parse date — may be ISO string (e.g. 2026-06-20T16:00:00.000Z) or formatted string
-        let dateLabel = info.fullDate;
-        const isoMatch = info.fullDate.match(/^\d{4}-\d{2}-\d{2}T/);
-        if (isoMatch) {
-          const d = new Date(info.fullDate);
-          dateLabel = d.getFullYear() + '/' + (d.getMonth()+1) + '/' + d.getDate();
-        }
-        const ed = document.getElementById('eventDate');
-        if (ed) ed.textContent = '📅 ' + dateLabel;
-        const hs = document.getElementById('headerSub');
-        // Try "月日" pattern first, else try "YYYY/M/D" or "YYYY/MM/DD"
-        const m1 = dateLabel.match(/(\d+月\d+日)/);
-        const m2 = dateLabel.match(/\d+\/(\d+)\/(\d+)/);
-        if (hs && m1) hs.textContent = m1[1] + ' · 線上報名系統';
-        else if (hs && m2) hs.textContent = m2[1] + '月' + m2[2] + '日 · 線上報名系統';
-      }
-      if (info.location) {
-        const el = document.getElementById('eventLocation');
-        if (el) { el.textContent = '📍 ' + info.location; el.style.display = ''; }
-      }
-      if (info.time) {
-        const etm = document.getElementById('eventTime');
-        if (etm) { etm.textContent = '🕐 ' + info.time; etm.style.display = ''; }
-      }
-      const remarkText = info.Remark || info.remark || '';
-      if (remarkText) {
-        const rn = document.getElementById('remarkNote');
-        if (rn) { rn.textContent = remarkText; rn.style.display = 'block'; }
-      }
-    })
-    .catch(() => {});
+  })();
 })();
 </script>
-</body></html>
+</body>
+</html>
