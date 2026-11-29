@@ -117,7 +117,32 @@ pre.emoji { white-space: pre-wrap; background: var(--paper); border-radius: 12px
 .reg-head label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
 .reg table td, .reg table th { padding: 8px 14px; }
 .empty { color: var(--muted); background: var(--paper); border-radius: 12px; padding: 14px; }
-dialog { border: 0; border-radius: 16px; padding: 0; width: min(660px, calc(100% - 24px)); box-shadow: 0 18px 48px rgba(28,38,32,.28); color: var(--ink); }
+/* 別名編輯、疑似重複 */
+.alias-chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; align-items: center; }
+.alias-chip { display: inline-flex; align-items: center; gap: 2px; background: var(--green-soft); color: var(--green-dark); border-radius: 999px; padding: 2px 4px 2px 12px; font-size: 14px; font-weight: 700; }
+.alias-chip button { border: 0; background: transparent; color: inherit; width: 26px; height: 26px; border-radius: 50%; font-size: 16px; line-height: 1; cursor: pointer; }
+.alias-chip button:hover { background: rgba(0,0,0,.08); }
+.alias-add { display: flex; gap: 8px; margin-top: 8px; }
+.alias-add .input { flex: 1; min-width: 0; }
+.sub-alias { display: block; font-size: 12px; color: var(--muted); }
+.sim-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; flex-wrap: wrap; }
+.sim-row + .sim-row { margin-top: 8px; }
+.sim-row.same { border-color: var(--red); background: var(--red-soft); }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: #fff; padding: 0 16px; height: 40px; font-size: 15px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button.on { background: var(--green); color: #fff; font-weight: 700; }
+.dup { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+.dup + .dup { margin-top: 12px; }
+.dup-why { padding: 10px 14px; background: var(--paper); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.dup-sides { display: grid; grid-template-columns: 1fr 1fr; }
+.dup-side { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dup-side + .dup-side { border-left: 1px solid var(--line-soft); }
+.dup-side .n { font-size: 18px; font-weight: 700; }
+.dup-side .m { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.dup-acts { padding: 10px 14px; border-top: 1px solid var(--line-soft); display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 560px) { .dup-sides { grid-template-columns: 1fr; } .dup-side + .dup-side { border-left: 0; border-top: 1px solid var(--line-soft); } }
+dialog { margin: auto; border: 0; border-radius: 16px; padding: 0; width: min(660px, calc(100% - 24px)); box-shadow: 0 18px 48px rgba(28,38,32,.28); color: var(--ink); }
 dialog::backdrop { background: rgba(22,35,28,.45); }
 dialog .dhead { padding: 16px 20px; border-bottom: 1px solid var(--line); font-weight: 700; font-family: var(--serif); font-size: 18px; }
 dialog .dbody { padding: 20px; max-height: 70vh; overflow: auto; }
@@ -233,8 +258,43 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
   const sum = (arr, k) => arr.reduce((a, r) => a + Number(r[k] || 0), 0);
   async function q(promise) {
     const { data, error } = await promise;
-    if (error) { console.error(error); throw new Error(error.message || "資料庫錯誤"); }
+    if (error) { console.error(error); throw new Error(errText(error.message)); }
     return data;
+  }
+  // 資料庫回的錯誤代碼轉成中文
+  const ERRS = {
+    NOT_ADMIN: "您沒有管理者權限", SAME_INVITER: "不能併入自己", SAME_CONTACT: "不能併入自己",
+    KEEP_ALREADY_MERGED: "要保留的那一位已經被合併過，請改選別人", DROP_ALREADY_MERGED: "這一位已經被合併過了，請重新整理",
+    INVITER_NOT_FOUND: "找不到這位邀約人，請重新整理", CONTACT_NOT_FOUND: "找不到這位受邀人，請重新整理",
+  };
+  function errText(msg = "") {
+    const code = msg.split(":")[0];
+    if (ERRS[code]) return ERRS[code];
+    if (msg.includes("inviters_district_name_uq")) return "同一區已經有同名的邀約人";
+    if (msg.includes("duplicate_ignores_pkey")) return "這一組已經略過了";
+    return msg || "資料庫錯誤";
+  }
+  const normName = (s) => (s || "").replace(/[\s　]+/g, "");
+  // 別名編輯：一個一個加、按 × 刪；輸入框裡還沒按「加入」的字，儲存時也會算進去
+  function aliasEditor(initial) {
+    let list = [...new Set(initial || [])];
+    const chips = el("div", { class: "alias-chips" });
+    const input = el("input", { class: "input", placeholder: "輸入別名（例如冠夫姓）", maxlength: 30, "aria-label": "新增別名",
+      onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } } });
+    function paint() {
+      chips.replaceChildren(...(list.length ? list.map((a) => el("span", { class: "alias-chip" }, a,
+        el("button", { type: "button", title: "刪除", "aria-label": `刪除別名 ${a}`, onclick: () => { list = list.filter((x) => x !== a); paint(); } }, "×")))
+        : [el("span", { class: "muted" }, "（沒有別名）")]));
+    }
+    function add() {
+      for (const s of input.value.split(/[、,，;；\s]+/)) { const v = normName(s); if (v && !list.includes(v)) list.push(v); }
+      input.value = ""; paint();
+    }
+    paint();
+    return {
+      node: el("div", {}, chips, el("div", { class: "alias-add" }, input, el("button", { type: "button", class: "btn secondary small", onclick: () => { add(); input.focus(); } }, "加入"))),
+      get: (name) => { add(); return list.filter((a) => a !== name); },
+    };
   }
   async function guard(fn) {
     try { return await fn(); } catch (e) { toast(e.message, "err"); }
@@ -257,7 +317,8 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
       $("dlg-foot").replaceChildren(...buttons.map((b) =>
         el("button", { class: "btn " + (b.cls || ""), value: b.value, type: "submit" }, b.label)));
       const dlg = $("dlg");
-      dlg.onclose = () => resolve(dlg.returnValue);
+      // 上一個對話框的「關閉」事件可能晚到；那時這個對話框已經開著，要略過，不然會被當成取消
+      dlg.onclose = () => { if (!dlg.open) resolve(dlg.returnValue); };
       dlg.returnValue = "";
       dlg.showModal();
     });
@@ -304,7 +365,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
   // ---------- 分頁 ----------
   const TABS = [
     ["stats", "統計"], ["regs", "報名"], ["events", "活動"],
-    ["inviters", "邀約人"], ["contacts", "受邀人"], ["admins", "管理者"], ["log", "操作紀錄"],
+    ["inviters", "邀約人"], ["contacts", "受邀人"], ["dups", "疑似重複"], ["admins", "管理者"], ["log", "操作紀錄"],
   ];
   let currentTab = null;
   function renderTabs() {
@@ -554,10 +615,11 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
         el("td", {},
           el("button", { class: "btn secondary small", onclick: () => showInviterList(i) }, "名單"), " ",
           el("button", { class: "btn secondary small", onclick: () => editInviter(i) }, "編輯"), " ",
-          i.is_active ? el("button", { class: "btn secondary small", onclick: () => mergeInviter(i, all) }, "併入…") : null))));
+          i.is_active ? el("button", { class: "btn secondary small", onclick: () => mergeInviter(i, all) }, "合併到…") : null))));
     };
     $("main").replaceChildren(
-      pageHead("邀約人", "邀約人與名單", `啟用中 ${all.filter((i) => i.is_active).length} 位。同一人有兩個名字時，用「併入」合成一位。`),
+      pageHead("邀約人", "邀約人與名單", `啟用中 ${all.filter((i) => i.is_active).length} 位。同一人有兩個名字時，把短名加成別名，或用「合併到…」合成一位。`,
+        el("button", { class: "btn", onclick: () => newInviter() }, "新增邀約人")),
       el("div", { class: "toolbar" },
         el("input", { class: "input grow", placeholder: "搜尋姓名、別名或區", "aria-label": "搜尋姓名、別名或區", value: invFilter, oninput: (e) => { invFilter = e.target.value; paint(); } }),
         el("div", { class: "checks", style: "margin:0" }, el("label", {}, el("input", { type: "checkbox", checked: invShowInactive, onchange: (e) => { invShowInactive = e.target.checked; paint(); } }), "顯示停用／已合併"))),
@@ -591,38 +653,101 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
     const f = {
       name: el("input", { class: "input", value: i.name, maxlength: 30 }),
       district: el("select", { class: "input" }, ...options(DISTRICTS, i.district)),
-      aliases: el("input", { class: "input", value: (i.aliases || []).join("、"), placeholder: "多個用「、」分開" }),
       note: el("input", { class: "input", value: i.note || "" }),
       is_active: el("input", { type: "checkbox", checked: i.is_active }),
     };
+    const ae = aliasEditor(i.aliases);
     const r = await dialog("編輯邀約人", [
       el("div", { class: "grid" },
         el("div", { class: "field" }, el("label", {}, "姓名"), f.name),
         el("div", { class: "field" }, el("label", {}, "區"), f.district)),
-      el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "別名（娘家姓、夫姓等，前台輸入別名也會找到這位）"), f.aliases),
+      el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "別名（冠夫姓、舊名等；前台輸入別名也會找到這位，畫面顯示正式名字）"), ae.node),
       el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "備註"), f.note),
       el("div", { class: "checks" }, el("label", {}, f.is_active, "啟用（停用後前台補全不會出現）"))],
       [{ label: "取消", value: "no", cls: "secondary" }, { label: "儲存", value: "save" }]);
     if (r !== "save") return;
-    const name = f.name.value.replace(/[\s　]+/g, "");
+    const name = normName(f.name.value);
     if (!name) return toast("姓名不可空白", "err");
-    const aliases = [...new Set(f.aliases.value.split(/[、,，;；\s]+/).map((s) => s.trim()).filter((s) => s && s !== name))];
+    const aliases = ae.get(name);
     await guard(async () => {
       await q(sb.from("inviters").update({ name, district: f.district.value, aliases, note: f.note.value.trim() || null, is_active: f.is_active.checked }).eq("id", i.id));
       toast("已儲存"); VIEWS.inviters();
     });
   }
-  async function mergeInviter(drop, all) {
-    const sel = el("select", { class: "input", style: "width:100%" }, el("option", { value: "" }, "請選擇要保留的那一位"),
-      ...all.filter((x) => x.is_active && x.id !== drop.id).map((x) => el("option", { value: x.id }, `${x.name}（${x.district}區，名單 ${x.contact_count} 人）`)));
-    const r = await dialog(`把「${drop.name}」併入另一位`, [
-      el("p", {}, `「${drop.name}（${drop.district}區）」的名單與報名會移到保留的那一位；「${drop.name}」會變成那一位的別名，之後在前台輸入「${drop.name}」也會找到同一位。`),
+  // 「可能是同一人」的清單（新增邀約人時用）；同區的標紅
+  function simRows(list, btnLabel) {
+    return el("div", {}, ...list.map((s) => el("div", { class: "sim-row" + (s.same_district ? " same" : "") },
+      el("div", {},
+        el("strong", {}, s.name), `（${s.district || "未填"}區）`, " ",
+        s.same_district ? el("span", { class: "tag red" }, "同區") : null,
+        (s.aliases || []).length ? el("span", { class: "sub-alias" }, `別名：${s.aliases.join("、")}`) : null),
+      el("button", { class: "btn small", type: "submit", value: `pick:${s.id}` }, btnLabel(s)))));
+  }
+  async function newInviter() {
+    const f = {
+      name: el("input", { class: "input", maxlength: 30 }),
+      district: el("select", { class: "input" }, ...options(DISTRICTS, null, "請選擇")),
+      note: el("input", { class: "input" }),
+    };
+    const ae = aliasEditor([]);
+    const r = await dialog("新增邀約人", [
+      el("div", { class: "grid" },
+        el("div", { class: "field" }, el("label", {}, "姓名"), f.name),
+        el("div", { class: "field" }, el("label", {}, "區"), f.district)),
+      el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "別名（選填）"), ae.node),
+      el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "備註（選填）"), f.note)],
+      [{ label: "取消", value: "no", cls: "secondary" }, { label: "新增", value: "save" }]);
+    if (r !== "save") return;
+    const name = normName(f.name.value), district = f.district.value;
+    if (!name || !district) return toast("姓名與區都要填", "err");
+    const aliases = ae.get(name), note = f.note.value.trim() || null;
+    await guard(async () => {
+      // 先查疑似重複：去掉第一個字相同（朱劉麗儀／劉麗儀），或同名
+      const sim = await q(sb.rpc("admin_similar_names", { p_kind: "inviter", p_name: name, p_district: district }));
+      if (sim.length) {
+        const r2 = await dialog("可能是同一人，要設為別名嗎？", [
+          el("p", { style: "margin-bottom:10px" }, `「${name}（${district}區）」和下面的邀約人很像。是同一人的話，按右邊按鈕把「${name}」加成那一位的別名，就不會多出一位。`),
+          simRows(sim, (s) => `設為「${s.name}」的別名`),
+          el("p", { class: "muted", style: "margin-top:10px" }, "不是同一人，按「仍要新增」。")],
+          [{ label: "取消", value: "no", cls: "secondary" }, { label: "仍要新增", value: "add", cls: "secondary" }]);
+        const m = /^pick:(\d+)$/.exec(r2 || "");
+        if (m) {
+          const t = sim.find((s) => s.id === Number(m[1]));
+          const merged = [...new Set([...(t.aliases || []), name, ...aliases])].filter((a) => a !== t.name);
+          await q(sb.from("inviters").update({ aliases: merged }).eq("id", t.id));
+          toast(`已把「${name}」設為「${t.name}」的別名`);
+          return VIEWS.inviters();
+        }
+        if (r2 !== "add") return;
+      }
+      await q(sb.from("inviters").insert({ name, district, aliases, note }));
+      toast("已新增"); VIEWS.inviters();
+    });
+  }
+  // 合併選單：疑似同一人的排最上面
+  function mergeSelect(rows, similar, label) {
+    const simIds = new Set(similar.map((s) => s.id));
+    const opt = (x) => el("option", { value: x.id }, label(x));
+    return el("select", { class: "input", style: "width:100%" }, el("option", { value: "" }, "請選擇要保留的那一位"),
+      simIds.size ? el("optgroup", { label: "可能是同一人" }, ...rows.filter((x) => simIds.has(x.id)).map(opt)) : null,
+      el("optgroup", { label: "全部" }, ...rows.filter((x) => !simIds.has(x.id)).map(opt)));
+  }
+  async function mergeInviter(drop, all, after = () => VIEWS.inviters()) {
+    const similar = await guard(() => q(sb.rpc("admin_similar_names", { p_kind: "inviter", p_name: drop.name, p_district: drop.district, p_exclude: drop.id }))) || [];
+    const sel = mergeSelect(all.filter((x) => x.is_active && !x.merged_into && x.id !== drop.id), similar,
+      (x) => `${x.name}（${x.district}區，名單 ${x.contact_count} 人）`);
+    const r = await dialog(`把「${drop.name}」合併到另一位`, [
+      el("p", {}, `「${drop.name}（${drop.district}區）」的名單與報名會移到保留的那一位；「${drop.name}」會變成那一位的別名，之後在前台輸入「${drop.name}」也會找到同一位。「${drop.name}」這筆會停用（不刪除），操作紀錄會記一筆。`),
       el("p", { class: "muted", style: "margin:8px 0" }, "同一活動兩人都有報名時，受邀人與帶菜會併進保留那一位的報名。"),
       sel], [{ label: "取消", value: "no", cls: "secondary" }, { label: "合併", value: "merge", cls: "danger" }]);
     if (r !== "merge" || !sel.value) return;
+    await doMergeInviter(Number(sel.value), drop.id, after);
+  }
+  async function doMergeInviter(keep, drop, after) {
     await guard(async () => {
-      const res = await q(sb.rpc("admin_merge_inviters", { p_keep: Number(sel.value), p_drop: drop.id }));
-      toast(`已合併（移動 ${res.moved_registrations} 筆、併入 ${res.merged_registrations} 筆報名）`); VIEWS.inviters();
+      const res = await q(sb.rpc("admin_merge_inviters", { p_keep: keep, p_drop: drop }));
+      toast(`已合併（名單 ${res.lists ?? 0} 人、移動 ${res.moved_registrations} 筆、併入 ${res.merged_registrations} 筆報名）`);
+      await after();
     });
   }
 
@@ -634,18 +759,20 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
     const count = el("span", { class: "muted" });
     const paint = () => {
       const f = conFilter.trim();
-      const rows = all.filter((c) => !f || c.name.includes(f) || (c.inviter_names || "").includes(f) || c.identity === f || c.age_group === f || c.district === f);
+      const rows = all.filter((c) => !f || c.name.includes(f) || (c.aliases || []).some((a) => a.includes(f)) || (c.inviter_names || "").includes(f) || c.identity === f || c.age_group === f || c.district === f);
       count.textContent = `${rows.length} / ${all.length} 位`;
       tbody.replaceChildren(...rows.slice(0, 500).map((c) => el("tr", {},
-        el("td", {}, c.name), el("td", {}, c.identity || ""), el("td", {}, c.age_group || ""), el("td", {}, c.district || ""),
+        el("td", {}, c.name, (c.aliases || []).length ? el("span", { class: "sub-alias" }, `別名：${c.aliases.join("、")}`) : null),
+        el("td", {}, c.identity || ""), el("td", {}, c.age_group || ""), el("td", {}, c.district || ""),
         el("td", {}, c.inviter_names || el("span", { class: "muted" }, "（無）")), el("td", { class: "muted" }, c.note || ""),
         el("td", { class: "mono muted" }, c.legacy_no || ""),
-        el("td", {}, el("button", { class: "btn secondary small", onclick: () => editContact(c) }, "編輯")))));
+        el("td", {}, el("button", { class: "btn secondary small", onclick: () => editContact(c) }, "編輯"), " ",
+          el("button", { class: "btn secondary small", onclick: () => mergeContact(c, all) }, "合併到…")))));
     };
     $("main").replaceChildren(
-      pageHead("受邀人", "受邀人資料", "前台「我的名單」看得到並可修改姓名、身份、年齡層；備註、區、舊編號只有後台看得到。前台的修改會記在「操作紀錄」。"),
+      pageHead("受邀人", "受邀人資料", "前台「我的名單」看得到並可修改姓名、身份、年齡層；別名、備註、區、舊編號只有後台看得到。前台輸入別名會認得是同一位。前台的修改會記在「操作紀錄」。"),
       el("div", { class: "toolbar" },
-        el("input", { class: "input grow", placeholder: "搜尋姓名、邀約人、身份、年齡層或區", "aria-label": "搜尋受邀人", value: conFilter, oninput: (e) => { conFilter = e.target.value; paint(); } }), count),
+        el("input", { class: "input grow", placeholder: "搜尋姓名、別名、邀約人、身份、年齡層或區", "aria-label": "搜尋受邀人", value: conFilter, oninput: (e) => { conFilter = e.target.value; paint(); } }), count),
       el("div", { class: "card" }, el("div", { class: "table-wrap" }, el("table", {},
         el("thead", {}, el("tr", {}, ...["姓名", "身份", "年齡層", "區", "邀約人", "備註", "舊編號", ""].map((h) => el("th", {}, h)))), tbody))));
     paint();
@@ -658,21 +785,81 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
       district: el("select", { class: "input" }, ...options(DISTRICTS, c.district, "（未填）")),
       note: el("textarea", { class: "input" }, c.note || ""),
     };
+    const ae = aliasEditor(c.aliases);
     const r = await dialog("編輯受邀人", [
       el("div", { class: "grid" }, ...Object.entries({ name: "姓名", identity: "身份", age_group: "年齡層", district: "區" })
         .map(([k, l]) => el("div", { class: "field" }, el("label", {}, l), f[k]))),
+      el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "別名（例如「張釋心」的「釋心」；前台在名單加人時輸入別名，會認得是同一位）"), ae.node),
       el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "備註（只有後台看得到）"), f.note)],
       [{ label: "取消", value: "no", cls: "secondary" }, { label: "儲存", value: "save" }]);
     if (r !== "save") return after();
-    const name = f.name.value.replace(/[\s　]+/g, "");
+    const name = normName(f.name.value);
     if (!name) { toast("姓名不可空白", "err"); return after(); }
     await guard(async () => {
       await q(sb.from("contacts").update({ name, identity: f.identity.value || null, age_group: f.age_group.value || null,
-        district: f.district.value || null, note: f.note.value.trim() || null }).eq("id", c.id));
+        district: f.district.value || null, note: f.note.value.trim() || null, aliases: ae.get(name) }).eq("id", c.id));
       toast("已儲存");
     });
     await after();
   }
+  async function mergeContact(drop, all, after = () => VIEWS.contacts()) {
+    const similar = await guard(() => q(sb.rpc("admin_similar_names", { p_kind: "contact", p_name: drop.name, p_district: drop.district, p_exclude: drop.id }))) || [];
+    const sel = mergeSelect(all.filter((x) => x.id !== drop.id), similar,
+      (x) => `${x.name}（${x.inviter_names || "不在任何名單"}${x.district ? "，" + x.district + "區" : ""}）`);
+    const r = await dialog(`把「${drop.name}」合併到另一位`, [
+      el("p", {}, `「${drop.name}」所在的名單與報名會改成保留的那一位；「${drop.name}」會變成那一位的別名。保留那一位沒填的身份、年齡層、區、舊編號會用「${drop.name}」的補上，備註會接在後面。`),
+      el("p", { class: "muted", style: "margin:8px 0" }, `「${drop.name}」這筆會刪除（受邀人沒有停用狀態），原本的資料完整記在操作紀錄「合併受邀人」裡。`),
+      sel], [{ label: "取消", value: "no", cls: "secondary" }, { label: "合併", value: "merge", cls: "danger" }]);
+    if (r !== "merge" || !sel.value) return;
+    await doMergeContact(Number(sel.value), drop.id, after);
+  }
+  async function doMergeContact(keep, drop, after) {
+    await guard(async () => {
+      const res = await q(sb.rpc("admin_merge_contacts", { p_keep: keep, p_drop: drop }));
+      toast(`已合併（名單 ${res.lists} 筆、報名 ${res.guests} 筆改指保留的那位）`);
+      await after();
+    });
+  }
+
+  // ---------- 疑似重複 ----------
+  // 規則：同名，或一個去掉第一個字等於另一個（朱劉麗儀／劉麗儀、張釋心／釋心），姓名與別名都比
+  let dupKind = "inviter";
+  VIEWS.dups = async () => {
+    const pairs = await q(sb.rpc("admin_duplicate_pairs", { p_kind: dupKind }));
+    const isInv = dupKind === "inviter";
+    const side = (x) => el("div", { class: "dup-side" },
+      el("span", { class: "n" }, x.name),
+      el("span", { class: "m" }, isInv ? `${x.district}區・名單 ${x.contact_count} 人` : [x.identity, x.age_group, x.district && x.district + "區"].filter(Boolean).join("・") || "身份、年齡層未填"),
+      (x.aliases || []).length ? el("span", { class: "m" }, `別名：${x.aliases.join("、")}`) : null,
+      !isInv ? el("span", { class: "m" }, `邀約人：${x.inviter_names || "（無）"}`) : null,
+      x.note ? el("span", { class: "m" }, `備註：${x.note}`) : null);
+    const after = () => VIEWS.dups();
+    const merge = async (keep, drop) => {
+      const what = isInv ? "邀約人" : "受邀人";
+      const tail = isInv ? `「${drop.name}」會停用（不刪除）。` : `「${drop.name}」這筆會刪除，原資料記在操作紀錄。`;
+      if (!await confirmDlg(`合併${what}`, `保留「${keep.name}」，把「${drop.name}」的名單與報名併過去，「${drop.name}」成為別名。${tail}`, "合併", true)) return;
+      if (isInv) await doMergeInviter(keep.id, drop.id, after); else await doMergeContact(keep.id, drop.id, after);
+    };
+    const ignore = (p) => guard(async () => {
+      await q(sb.from("duplicate_ignores").insert({ kind: dupKind, id_a: Math.min(p.a.id, p.b.id), id_b: Math.max(p.a.id, p.b.id) }));
+      toast("已略過，之後不再列出"); after();
+    });
+    const seg = el("div", { class: "seg", role: "group", "aria-label": "類別" },
+      ...[["inviter", "邀約人"], ["contact", "受邀人"]].map(([k, l]) =>
+        el("button", { type: "button", class: k === dupKind ? "on" : "", "aria-pressed": String(k === dupKind), onclick: () => { dupKind = k; VIEWS.dups(); } }, l)));
+    $("main").replaceChildren(
+      pageHead("疑似重複", "疑似重複名單", "同名，或其中一個去掉第一個字等於另一個（例如朱劉麗儀／劉麗儀、張釋心／釋心），姓名與別名都比。逐一確認：是同一人就合併，不是就略過。", seg),
+      pairs.length ? el("div", {}, ...pairs.map((p) => el("div", { class: "dup" },
+        el("div", { class: "dup-why" },
+          p.same_district ? el("span", { class: "tag red" }, "同區") : el("span", { class: "tag" }, "不同區"),
+          `「${p.matched[0]}」與「${p.matched[1]}」${p.matched[0] === p.matched[1] ? "同名" : "只差第一個字"}`),
+        el("div", { class: "dup-sides" }, side(p.a), side(p.b)),
+        el("div", { class: "dup-acts" },
+          el("button", { class: "btn secondary small", onclick: () => ignore(p) }, "略過（不是同一人）"),
+          el("button", { class: "btn small", onclick: () => merge(p.a, p.b) }, `保留「${p.a.name}」`),
+          el("button", { class: "btn small", onclick: () => merge(p.b, p.a) }, `保留「${p.b.name}」`)))))
+        : el("div", { class: "empty" }, `目前沒有疑似重複的${isInv ? "邀約人" : "受邀人"}。`));
+  };
 
   // ---------- 管理者 ----------
   VIEWS.admins = async () => {

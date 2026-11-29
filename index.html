@@ -152,6 +152,7 @@ select.input { padding: 0 10px; }
 .ac-item:last-child { border-bottom: 0; }
 .ac-item:hover, .ac-item.on { background: var(--green-soft); }
 .ac-item strong { color: var(--green); }
+.ac-item .via { margin-left: 8px; font-size: 13px; color: var(--muted); }
 .ac-item .d { font-size: 13px; color: var(--muted); background: var(--paper); border-radius: 999px; padding: 2px 10px; }
 
 /* 報名表上方列 */
@@ -642,11 +643,13 @@ section[id^="view-"] main > *:nth-child(n+5) { animation-delay: .16s; }
   }
   let acTimer = null, acSeq = 0;
   function hideAc() { $("ac-list").classList.add("hidden"); }
+  // 補全回傳的都是正式名字；開頭對不上表示是用別名（例如冠夫姓）找到的
   function acItem(n, q) {
     const hit = n.startsWith(q) ? q : "";
     return el("button", { type: "button", role: "option", class: "ac-item",
       onmousedown: (ev) => { ev.preventDefault(); $("name").value = n; hideAc(); } },
-      el("span", {}, hit ? el("strong", {}, hit) : null, n.slice(hit.length)),
+      el("span", {}, hit ? el("strong", {}, hit) : null, n.slice(hit.length),
+        hit ? null : el("small", { class: "via" }, `別名「${q}…」`)),
       el("span", { class: "d" }, `${S.district}區`));
   }
   $("name").addEventListener("input", () => {
@@ -678,6 +681,14 @@ section[id^="view-"] main > *:nth-child(n+5) { animation-delay: .16s; }
 
   async function doLookup() {
     S.lookup = await api("lookup", { event_id: S.event.id, name: S.name, district: S.district });
+    // 用別名查到的：之後畫面一律顯示正式名字
+    const formal = S.lookup.inviter_name;
+    if (formal && formal !== S.name) {
+      toast(`「${S.name}」是「${formal}」的別名，已用正式名字帶出您的名單`);
+      S.name = formal;
+      $("name").value = formal;
+      store.set("last_name", formal);
+    }
   }
 
   async function startForm(ev) {
