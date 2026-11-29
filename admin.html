@@ -348,11 +348,12 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
   VIEWS.stats = async () => {
     await loadEvents();
     if (!curEventId) return $("main").replaceChildren(el("div", { class: "card" }, "還沒有活動，請先到「活動」新增。"));
-    const [stats, text, dishes, gospel] = await Promise.all([
+    const [stats, text, dishes, gospel, shares] = await Promise.all([
       q(sb.from("v_event_district_stats").select("*").eq("event_id", curEventId)),
       q(sb.rpc("stats_emoji_text", { p_event_id: curEventId })),
       q(sb.from("v_event_dishes").select("*").eq("event_id", curEventId).order("category")),
       q(sb.from("v_event_gospel_attend").select("*").eq("event_id", curEventId).order("age_bucket")),
+      q(sb.from("v_event_shares").select("*").eq("event_id", curEventId).order("district").order("inviter_name")),
     ]);
     const ev = EVENTS.find((e) => e.id === curEventId);
     const order = ["林森", "忠孝", "杭州", "其它"];
@@ -368,7 +369,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
     const catCount = new Map();
     for (const d of dishes) catCount.set(d.category, (catCount.get(d.category) || 0) + 1);
 
-    $("main").replaceChildren(
+    $("main").replaceChildren(...[
       pageHead("統計", ev.name, evStatus(ev),
         eventSelect(VIEWS.stats), el("button", { class: "btn secondary", onclick: VIEWS.stats }, "重新整理")),
       el("div", { class: "kpis" }, ...kpis.map(([k, v, bar]) =>
@@ -393,13 +394,32 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
           el("span", { class: "c" }, d.category), el("span", { class: "n" }, d.dish_name),
           el("span", { class: "w" }, [d.quantity, `${d.inviter_name}・${d.district}`].filter(Boolean).join("　")))))
           : el("div", { class: "empty" }, "目前還沒有人登記帶菜")) : null,
+      (ev.has_share || shares.length) ? shareCard(shares) : null,
       el("section", { class: "card" }, el("h3", {}, `福音朋友出席名單（${gospel.length}）`),
         gospel.length ? el("div", { class: "table-wrap" }, el("table", {},
           el("thead", {}, el("tr", {}, ...["年齡層", "姓名", "邀約人", "區"].map((h) => el("th", { scope: "col" }, h)))),
           el("tbody", {}, ...gospel.map((g) => el("tr", {}, el("td", {}, g.age_bucket), el("td", {}, g.person_name), el("td", {}, g.inviter_name), el("td", {}, g.district))))))
           : el("div", { class: "empty" }, "目前沒有")),
-    );
+    ].filter(Boolean));   // 沒帶菜、沒分享的卡片是 null，replaceChildren 會印出「null」字樣，先濾掉
   };
+  // 聚會分享：依類別分組，可複製成文字
+  const SHARE_CATS = ["小排或聚會生活的見證", "生命讀經啟示或蒙恩的見證", "晨興聖言啟示或蒙恩的見證",
+                      "傳福音的經歷或見證", "已過半年的經歷", "其他"];
+  function shareCard(shares) {
+    const groups = SHARE_CATS.map((c) => [c, shares.filter((s) => s.share_category === c)]).filter(([, a]) => a.length);
+    const asText = groups.map(([c, a]) => `【${c}】${a.length} 位\n` +
+      a.map((s) => `・${s.inviter_name}（${s.district}）${s.share_summary ? "：" + s.share_summary : ""}`).join("\n")).join("\n\n");
+    return el("section", { class: "card" },
+      el("h3", {}, el("span", { class: "grow" }, `聚會分享（${shares.length}）`),
+        el("span", { class: "muted", style: "font-size:14px;font-weight:400" }, groups.map(([c, a]) => `${c} ${a.length}`).join("・")),
+        shares.length ? el("button", { class: "btn small", style: "margin-left:8px", onclick: () => copyText(asText) }, "複製") : null),
+      shares.length ? el("div", { class: "table-wrap" }, el("table", {},
+        el("thead", {}, el("tr", {}, ...["類別", "分享人", "區", "內容簡述"].map((h) => el("th", { scope: "col" }, h)))),
+        el("tbody", {}, ...groups.flatMap(([c, a]) => a.map((s) => el("tr", {},
+          el("td", {}, c), el("td", {}, s.inviter_name), el("td", {}, s.district),
+          el("td", { style: "white-space:pre-wrap" }, s.share_summary || el("span", { class: "muted" }, "（未寫）"))))))))
+        : el("div", { class: "empty" }, "目前還沒有人登記分享"));
+  }
   function evStatus(ev) {
     const parts = [ev.event_date + (ev.time_text ? " " + ev.time_text : "")];
     parts.push(ev.is_open ? "報名中" : "未開放報名");
@@ -415,13 +435,14 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
     if (!curEventId) return $("main").replaceChildren(el("div", { class: "card" }, "還沒有活動。"));
     const people = await q(sb.from("v_event_people").select("*").eq("event_id", curEventId).order("district").order("inviter_name").order("is_host", { ascending: false }));
     const ev = EVENTS.find((e) => e.id === curEventId);
+    const shareOf = new Map((await q(sb.from("v_event_shares").select("*").eq("event_id", curEventId))).map((s) => [s.registration_id, s]));
     const byReg = new Map();
     for (const p of people) { if (!byReg.has(p.registration_id)) byReg.set(p.registration_id, []); byReg.get(p.registration_id).push(p); }
     const list = el("div");
     const paint = () => {
       const f = regFilter.trim();
       const regs = [...byReg.values()].filter((rows) => !f || rows.some((r) => r.person_name.includes(f) || r.district.includes(f)));
-      list.replaceChildren(...(regs.length ? regs.map((rows) => regCard(rows, ev)) : [el("div", { class: "empty" }, byReg.size ? "沒有符合的報名" : "這個活動還沒有人報名")]));
+      list.replaceChildren(...(regs.length ? regs.map((rows) => regCard(rows, ev, shareOf.get(rows[0].registration_id))) : [el("div", { class: "empty" }, byReg.size ? "沒有符合的報名" : "這個活動還沒有人報名")]));
     };
     $("main").replaceChildren(
       pageHead("報名", ev.name, `共 ${byReg.size} 筆報名、${people.length} 人`, eventSelect(VIEWS.regs)),
@@ -430,7 +451,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
       el("div", { class: "card" }, list));
     paint();
   };
-  function regCard(rows, ev) {
+  function regCard(rows, ev, share) {
     const host = rows.find((r) => r.is_host);
     const guests = rows.filter((r) => !r.is_host);
     const upd = (table, match, patch) => guard(async () => {
@@ -448,6 +469,8 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
           if (!await confirmDlg("刪除報名", `確定刪除「${host.inviter_name}」這次的整筆報名（含 ${guests.length} 位受邀人與帶菜）？名單不會被刪。`, "刪除", true)) return;
           await guard(async () => { await q(sb.from("registrations").delete().eq("id", host.registration_id)); toast("已刪除"); VIEWS.regs(); });
         } }, "刪除報名")),
+      share ? el("div", { class: "muted", style: "padding:8px 14px;font-size:14px;white-space:pre-wrap" },
+        `聚會分享：${share.share_category}${share.share_summary ? "｜" + share.share_summary : ""}`) : null,
       guests.length ? el("table", {},
         el("thead", {}, el("tr", {}, ...["受邀人", "身份", "年齡層", "會出席", ev.has_meal ? "用餐" : null, "當天報到", ""].filter((x) => x !== null).map((h) => el("th", {}, h)))),
         el("tbody", {}, ...guests.map((g) => {
@@ -472,16 +495,16 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
       pageHead("活動", "活動設定", `共 ${EVENTS.length} 個活動・報名中 ${EVENTS.filter((e) => e.is_open).length} 個`,
         el("button", { class: "btn", onclick: () => editEvent(null) }, "＋ 新增活動")),
       el("div", { class: "card" }, el("div", { class: "table-wrap" }, el("table", {},
-        el("thead", {}, el("tr", {}, ...["日期", "名稱", "報名", "帶菜", "用餐", "每日推播", "截止", ""].map((h) => el("th", {}, h)))),
+        el("thead", {}, el("tr", {}, ...["日期", "名稱", "報名", "帶菜", "用餐", "分享", "每日推播", "截止", ""].map((h) => el("th", {}, h)))),
         el("tbody", {}, ...EVENTS.map((ev) => el("tr", {},
           el("td", {}, ev.event_date), el("td", {}, ev.name),
           el("td", {}, ev.is_open ? el("span", { class: "tag green" }, "報名中") : el("span", { class: "tag" }, "關閉")),
-          ...[ev.needs_dish, ev.has_meal, ev.push_daily].map((b) => el("td", { class: b ? "yes" : "muted" }, b ? "是" : "—")),
+          ...[ev.needs_dish, ev.has_meal, ev.has_share, ev.push_daily].map((b) => el("td", { class: b ? "yes" : "muted" }, b ? "是" : "—")),
           el("td", {}, fmtDT(ev.reg_closes_at)),
           el("td", {}, el("button", { class: "btn secondary small", onclick: () => editEvent(ev) }, "編輯")))))))));
   };
   async function editEvent(ev) {
-    const v = ev || { name: "", event_date: "", time_text: "", location: "", slogan: "", remark: "", is_open: false, needs_dish: false, dish_note: "", has_meal: true, push_daily: true };
+    const v = ev || { name: "", event_date: "", time_text: "", location: "", slogan: "", remark: "", is_open: false, needs_dish: false, dish_note: "", has_meal: true, push_daily: true, has_share: false };
     const f = {};
     const inp = (key, label, attrs = {}) => el("div", { class: "field" }, el("label", {}, label), f[key] = el("input", { class: "input", value: v[key] ?? "", ...attrs }));
     const chk = (key, label) => el("label", {}, f[key] = el("input", { type: "checkbox", checked: !!v[key] }), label);
@@ -496,7 +519,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
         el("div", { class: "field" }, el("label", {}, "報名開始（選填）"), f.reg_opens_at = el("input", { class: "input", type: "datetime-local", value: toLocalInput(v.reg_opens_at) })),
         el("div", { class: "field" }, el("label", {}, "報名截止（選填）"), f.reg_closes_at = el("input", { class: "input", type: "datetime-local", value: toLocalInput(v.reg_closes_at) }))),
       el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "報名頁上方說明"), f.remark = el("textarea", { class: "input" }, v.remark || "")),
-      el("div", { class: "checks" }, chk("is_open", "開放報名"), chk("has_meal", "有用餐"), chk("needs_dish", "需要帶菜"), chk("push_daily", "報名中時每日推播")),
+      el("div", { class: "checks" }, chk("is_open", "開放報名"), chk("has_meal", "有用餐"), chk("needs_dish", "需要帶菜"), chk("has_share", "聚會分享內容"), chk("push_daily", "報名中時每日推播")),
       el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "帶菜說明"), f.dish_note = el("input", { class: "input", value: v.dish_note || "" })),
     ];
     const r = await dialog(ev ? "編輯活動" : "新增活動", body, [{ label: "取消", value: "no", cls: "secondary" }, { label: "儲存", value: "save" }]);
@@ -505,7 +528,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
       name: f.name.value.trim(), event_date: f.event_date.value, time_text: f.time_text.value.trim() || null,
       location: f.location.value.trim() || null, slogan: f.slogan.value.trim() || null, remark: f.remark.value.trim() || null,
       reg_opens_at: fromLocalInput(f.reg_opens_at.value), reg_closes_at: fromLocalInput(f.reg_closes_at.value),
-      is_open: f.is_open.checked, has_meal: f.has_meal.checked, needs_dish: f.needs_dish.checked, push_daily: f.push_daily.checked,
+      is_open: f.is_open.checked, has_meal: f.has_meal.checked, needs_dish: f.needs_dish.checked, has_share: f.has_share.checked, push_daily: f.push_daily.checked,
       dish_note: f.dish_note.value.trim() || null,
     };
     if (!row.name || !row.event_date) return toast("名稱與日期必填", "err");
@@ -547,15 +570,22 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
     const ids = links.map((l) => l.contact_id);
     const contacts = ids.length ? await q(sb.from("contacts").select("*").in("id", ids).order("name")) : [];
     const st = new Map(links.map((l) => [l.contact_id, l]));
-    await dialog(`${i.name}（${i.district}區）的名單（${contacts.length}）`,
+    const r = await dialog(`${i.name}（${i.district}區）的名單（${contacts.length}）`,
       contacts.length ? el("table", {},
-        el("thead", {}, el("tr", {}, ...["姓名", "身份", "年齡層", "來源", "狀態"].map((h) => el("th", {}, h)))),
+        el("thead", {}, el("tr", {}, ...["姓名", "身份", "年齡層", "來源", "狀態", ""].map((h) => el("th", {}, h)))),
         el("tbody", {}, ...contacts.map((c) => el("tr", {}, el("td", {}, c.name), el("td", {}, c.identity || ""), el("td", {}, c.age_group || ""),
           el("td", {}, st.get(c.id).source), el("td", {}, el("select", { class: "input attend-sel", onchange: (e) => guard(async () => {
             await q(sb.from("inviter_contacts").update({ status: e.target.value }).eq("inviter_id", i.id).eq("contact_id", c.id)); toast("已更新");
-          }) }, ...options(["有效", "不再邀"], st.get(c.id).status)))))))
+          }) }, ...options(["有效", "不再邀"], st.get(c.id).status))),
+          // 按「編輯」先關掉名單視窗（共用同一個對話框），改完再回到這份名單
+          el("td", {}, el("button", { class: "btn secondary small", type: "submit", value: `edit:${c.id}` }, "編輯"))))))
         : el("p", { class: "muted" }, "名單是空的"),
       [{ label: "關閉", value: "close", cls: "secondary" }]);
+    const m = /^edit:(\d+)$/.exec(r || "");
+    if (m) {
+      const c = contacts.find((x) => x.id === Number(m[1]));
+      if (c) await editContact(c, () => showInviterList(i));
+    }
   }
   async function editInviter(i) {
     const f = {
@@ -613,14 +643,14 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
         el("td", {}, el("button", { class: "btn secondary small", onclick: () => editContact(c) }, "編輯")))));
     };
     $("main").replaceChildren(
-      pageHead("受邀人", "受邀人資料", "這裡的身份、年齡層、備註只有後台看得到；前台名單只顯示姓名。"),
+      pageHead("受邀人", "受邀人資料", "前台「我的名單」看得到並可修改姓名、身份、年齡層；備註、區、舊編號只有後台看得到。前台的修改會記在「操作紀錄」。"),
       el("div", { class: "toolbar" },
         el("input", { class: "input grow", placeholder: "搜尋姓名、邀約人、身份、年齡層或區", "aria-label": "搜尋受邀人", value: conFilter, oninput: (e) => { conFilter = e.target.value; paint(); } }), count),
       el("div", { class: "card" }, el("div", { class: "table-wrap" }, el("table", {},
         el("thead", {}, el("tr", {}, ...["姓名", "身份", "年齡層", "區", "邀約人", "備註", "舊編號", ""].map((h) => el("th", {}, h)))), tbody))));
     paint();
   };
-  async function editContact(c) {
+  async function editContact(c, after = () => VIEWS.contacts()) {
     const f = {
       name: el("input", { class: "input", value: c.name, maxlength: 30 }),
       identity: el("select", { class: "input" }, ...options(IDENTITIES, c.identity, "（未填）")),
@@ -633,14 +663,15 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
         .map(([k, l]) => el("div", { class: "field" }, el("label", {}, l), f[k]))),
       el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "備註（只有後台看得到）"), f.note)],
       [{ label: "取消", value: "no", cls: "secondary" }, { label: "儲存", value: "save" }]);
-    if (r !== "save") return;
+    if (r !== "save") return after();
     const name = f.name.value.replace(/[\s　]+/g, "");
-    if (!name) return toast("姓名不可空白", "err");
+    if (!name) { toast("姓名不可空白", "err"); return after(); }
     await guard(async () => {
       await q(sb.from("contacts").update({ name, identity: f.identity.value || null, age_group: f.age_group.value || null,
         district: f.district.value || null, note: f.note.value.trim() || null }).eq("id", c.id));
-      toast("已儲存"); VIEWS.contacts();
+      toast("已儲存");
     });
+    await after();
   }
 
   // ---------- 管理者 ----------
