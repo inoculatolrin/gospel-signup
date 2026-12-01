@@ -206,6 +206,9 @@ select.input { padding: 0 10px; }
 .modal h2::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: var(--green); flex: none; }
 .modal .row .btn { flex: 1; width: auto; min-height: 56px; }
 @media (min-width: 600px) { .modal-bg { align-items: center; } .modal { border-radius: 24px; } }
+.roster-list { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.roster-list .grp { font-size: 14px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+.roster-list .grp:first-child { margin-top: 0; }
 .empty { font-size: 15px; color: var(--muted); background: var(--paper); border: 1px dashed var(--line-strong); border-radius: 14px; padding: 14px; text-align: center; }
 
 .newguest { border: 2px solid var(--green-line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: var(--green-wash); }
@@ -387,6 +390,16 @@ section[id^="view-"] main > *:nth-child(n+5) { animation-delay: .16s; }
         <div id="list" style="display:flex;flex-direction:column;gap:10px"></div>
       </section>
 
+      <section class="card hidden" id="roster-card">
+        <div class="head-row">
+          <h2>其他可邀約的人</h2>
+          <span class="count" id="roster-count"></span>
+        </div>
+        <p class="sub">會所名單上還沒有人邀約、這次也還沒報名的人。勾選後會一起報名，並加進您的名單。</p>
+        <input class="input" id="roster-q" type="search" placeholder="搜尋姓名" aria-label="搜尋其他可邀約的人" maxlength="30">
+        <div id="roster-list" class="roster-list"></div>
+      </section>
+
       <section class="card">
         <h2>名單裡沒有的新朋友</h2>
         <div id="newguests" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -533,6 +546,8 @@ section[id^="view-"] main > *:nth-child(n+5) { animation-delay: .16s; }
     lookup: null,          // { found, list:[{contact_id,name,invited}], registration }
     picked: new Map(),     // contact_id → { will_attend, meal }
     newGuests: [],         // { name, identity, age_group, will_attend, meal }
+    roster: null,          // 其他可邀約的人 { district:[姓名], unassigned:[姓名] }
+    rosterPicked: new Map(), // 姓名 → { will_attend, meal }
     dishes: [],            // { category, dish_name, quantity, note }
     lastSaved: null,
   };
@@ -701,6 +716,11 @@ section[id^="view-"] main > *:nth-child(n+5) { animation-delay: .16s; }
       S.picked = new Map();
       S.newGuests = [];
       S.dishes = [];
+      S.rosterPicked = new Map();
+      $("roster-q").value = "";
+      // 選好區、查完名單後才載入；後端還沒更新（沒有這個動作）時整張卡不顯示，不影響報名
+      try { S.roster = await api("roster", { event_id: S.event.id, district: S.district }); }
+      catch { S.roster = null; }
       if (reg) {
         for (const g of reg.guests) S.picked.set(g.contact_id, { will_attend: g.will_attend, meal: g.meal });
         S.dishes = reg.dishes.map((d) => ({ ...d }));
@@ -727,7 +747,7 @@ section[id^="view-"] main > *:nth-child(n+5) { animation-delay: .16s; }
       }
       $("edit-notice").classList.toggle("hidden", !reg);
       $("btn-submit").textContent = reg ? "送出修改" : "送出報名";
-      renderList(); renderNewGuests(); renderDishes();
+      renderList(); renderRoster(); renderNewGuests(); renderDishes();
       showErr("form-err", "");
       show("view-form");
     } catch (e) {
@@ -774,6 +794,36 @@ section[id^="view-"] main > *:nth-child(n+5) { animation-delay: .16s; }
     }
     updateFoot();
   }
+  // 其他可邀約的人：本區一組、未分區一組；可搜尋，勾選的永遠顯示
+  function renderRoster() {
+    const R = S.roster;
+    const total = R ? R.district.length + R.unassigned.length : 0;
+    $("roster-card").classList.toggle("hidden", !total);
+    if (!total) return;
+    const f = norm($("roster-q").value);
+    $("roster-count").replaceChildren(...(S.rosterPicked.size ? ["已勾選 ", el("strong", {}, String(S.rosterPicked.size))] : [`${total} 位`]));
+    const item = (name) => {
+      const sel = S.rosterPicked.get(name);
+      return el("div", { class: "person" + (sel ? " on" : "") },
+        el("div", { class: "hd" },
+          el("label", { class: "top" },
+            el("input", { type: "checkbox", checked: !!sel, onchange: (e) => {
+              if (e.target.checked) S.rosterPicked.set(name, { will_attend: true, meal: !!S.event.has_meal });
+              else S.rosterPicked.delete(name);
+              renderRoster(); updateFoot();
+            } }),
+            el("span", { class: "nm" }, el("span", {}, name)))),
+        sel ? el("div", { class: "opts" }, attendMeal(sel)) : null);
+    };
+    const groups = [[S.district === "其它" ? "未分區" : `${S.district}區`, R.district], ["未分區", R.unassigned]]
+      .map(([t, names]) => [t, names.filter((n) => S.rosterPicked.has(n) || !f || n.includes(f))])
+      .filter(([, names]) => names.length);
+    $("roster-list").replaceChildren(...(groups.length
+      ? groups.flatMap(([t, names]) => [el("div", { class: "grp" }, `${t}（${names.length}）`), ...names.map(item)])
+      : [el("div", { class: "empty" }, "沒有符合的姓名")]));
+  }
+  $("roster-q").addEventListener("input", renderRoster);
+
   function blankGuest() { return { name: "", identity: "福音朋友", age_group: null, will_attend: true, meal: !!S.event.has_meal }; }
   function renderNewGuests() {
     $("newguests").replaceChildren(...S.newGuests.map((g, i) => {
@@ -813,6 +863,7 @@ section[id^="view-"] main > *:nth-child(n+5) { animation-delay: .16s; }
     let n = $("host-attend").checked ? 1 : 0;
     for (const o of S.picked.values()) if (o.will_attend) n++;
     for (const g of S.newGuests) if (norm(g.name) && g.will_attend) n++;
+    for (const o of S.rosterPicked.values()) if (o.will_attend) n++;
     return n;
   }
   function updateFoot() { $("foot-n").textContent = attendCount(); }
@@ -831,6 +882,7 @@ section[id^="view-"] main > *:nth-child(n+5) { animation-delay: .16s; }
       guests: [
         ...[...S.picked].map(([contact_id, o]) => ({ contact_id, ...o })),
         ...pending.map((g) => ({ name: norm(g.name), identity: g.identity || "", age_group: g.age_group || "", will_attend: g.will_attend, meal: g.meal })),
+        ...[...S.rosterPicked].map(([name, o]) => ({ name, identity: "", age_group: "", will_attend: o.will_attend, meal: o.meal })),
       ],
       dishes: S.event.needs_dish ? S.dishes.filter((d) => (d.dish_name || "").trim()) : [],
     };

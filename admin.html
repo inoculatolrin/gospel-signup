@@ -167,6 +167,20 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
 .toast.err { background: var(--red); }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .attend-sel { height: 34px; padding: 0 8px; }
+/* 名單：待報名／待邀約 */
+.pend-dist { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.pend-dist + .pend-dist { margin-top: 12px; }
+.pend-dist > .h { padding: 10px 14px; background: var(--paper); font-weight: 700; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pend-cols { display: grid; grid-template-columns: 1fr 1fr; }
+.pend-col { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pend-col + .pend-col { border-left: 1px solid var(--line-soft); }
+.pend-col .t { font-size: 13px; font-weight: 700; color: var(--muted); }
+.pend-col.a .t { color: var(--green-dark); }
+.pend-col.b .t { color: var(--blue); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.nchip { display: inline-flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; font-size: 15px; line-height: 1.35; background: #fff; }
+.nchip small { font-size: 11px; color: var(--muted); }
+@media (max-width: 560px) { .pend-cols { grid-template-columns: 1fr; } .pend-col + .pend-col { border-left: 0; border-top: 1px solid var(--line-soft); } }
 </style>
 </head>
 <body>
@@ -364,7 +378,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
 
   // ---------- 分頁 ----------
   const TABS = [
-    ["stats", "統計"], ["regs", "報名"], ["events", "活動"],
+    ["stats", "統計"], ["regs", "報名"], ["roster", "名單"], ["events", "活動"],
     ["inviters", "邀約人"], ["contacts", "受邀人"], ["dups", "疑似重複"], ["admins", "管理者"], ["log", "操作紀錄"],
   ];
   let currentTab = null;
@@ -417,7 +431,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
       q(sb.from("v_event_shares").select("*").eq("event_id", curEventId).order("district").order("inviter_name")),
     ]);
     const ev = EVENTS.find((e) => e.id === curEventId);
-    const order = ["林森", "忠孝", "杭州", "其它"];
+    const order = ["忠孝", "杭州", "林森", "其它"];   // TONY 12/1：區順序改成忠孝、杭州、林森
     const rows = order.map((d) => stats.find((s) => s.district === d) || { district: d }).filter((r) => r.district !== "其它" || r.total_reg);
     const cols = [["total_reg", "總報名"], ["total_attend", "總出席"], ["total_meal", "總用餐"], ["inviter_count", "邀約人"],
       ["gospel_attend", "福音出席"], ["gospel_qingzhi", "青職"], ["gospel_daxue", "大專"], ["gospel_youth", "青少年"], ["gospel_other", "其它"]];
@@ -582,6 +596,8 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
       el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "報名頁上方說明"), f.remark = el("textarea", { class: "input" }, v.remark || "")),
       el("div", { class: "checks" }, chk("is_open", "開放報名"), chk("has_meal", "有用餐"), chk("needs_dish", "需要帶菜"), chk("has_share", "聚會分享內容"), chk("push_daily", "報名中時每日推播")),
       el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "帶菜說明"), f.dish_note = el("input", { class: "input", value: v.dish_note || "" })),
+      el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "會所訂的菜（「名單 → 已報名出席名單」複製時用，一行一類）"),
+        f.house_menu = el("textarea", { class: "input", placeholder: "🍚 主食類：…\n🍤 海鮮、肉類：…\n🥦 蔬菜類：…\n🍲 熱甜湯：…\n（未訂：…）" }, v.house_menu || "")),
     ];
     const r = await dialog(ev ? "編輯活動" : "新增活動", body, [{ label: "取消", value: "no", cls: "secondary" }, { label: "儲存", value: "save" }]);
     if (r !== "save") return;
@@ -590,7 +606,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
       location: f.location.value.trim() || null, slogan: f.slogan.value.trim() || null, remark: f.remark.value.trim() || null,
       reg_opens_at: fromLocalInput(f.reg_opens_at.value), reg_closes_at: fromLocalInput(f.reg_closes_at.value),
       is_open: f.is_open.checked, has_meal: f.has_meal.checked, needs_dish: f.needs_dish.checked, has_share: f.has_share.checked, push_daily: f.push_daily.checked,
-      dish_note: f.dish_note.value.trim() || null,
+      dish_note: f.dish_note.value.trim() || null, house_menu: f.house_menu.value.trim() || null,
     };
     if (!row.name || !row.event_date) return toast("名稱與日期必填", "err");
     await guard(async () => {
@@ -860,6 +876,158 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
           el("button", { class: "btn small", onclick: () => merge(p.b, p.a) }, `保留「${p.b.name}」`)))))
         : el("div", { class: "empty" }, `目前沒有疑似重複的${isInv ? "邀約人" : "受邀人"}。`));
   };
+
+  // ---------- 名單（總表、待報名／待邀約、複製文字） ----------
+  // 「其它」在總表裡叫「未分區」
+  const RD_ORDER = ["忠孝", "杭州", "林森", "其它"];
+  const rdLabel = (d) => d === "其它" ? "未分區" : d + "區";
+  let rosterMode = "pending", rosterFilter = "", rosterDist = "", rosterShowInactive = false;
+  VIEWS.roster = async () => {
+    const seg = el("div", { class: "seg", role: "group", "aria-label": "檢視" },
+      ...[["pending", "待報名／待邀約"], ["all", "總表"]].map(([k, l]) =>
+        el("button", { type: "button", class: k === rosterMode ? "on" : "", "aria-pressed": String(k === rosterMode), onclick: () => { rosterMode = k; VIEWS.roster(); } }, l)));
+    if (rosterMode === "all") return rosterAll(seg);
+    await loadEvents();
+    if (!curEventId) return $("main").replaceChildren(el("div", { class: "card" }, "還沒有活動，請先到「活動」新增。"));
+    const ev = EVENTS.find((e) => e.id === curEventId);
+    const [rows, pText, cText, rText, win] = await Promise.all([
+      q(sb.from("v_roster_pending").select("roster_id,name,district,pending_column,reason,attend_times,inviter_names,contact_names").eq("event_id", curEventId).order("name")),
+      q(sb.rpc("roster_pending_text", { p_event_id: curEventId })),
+      q(sb.rpc("roster_count_text", { p_event_id: curEventId })),
+      q(sb.rpc("registered_list_text", { p_event_id: curEventId })),
+      q(sb.rpc("roster_attend_window")),
+    ]);
+    const w = Array.isArray(win) ? win[0] : win;
+    const nA = rows.filter((r) => r.pending_column === "待報名").length;
+    const chip = (r) => el("span", { class: "nchip", title: [r.inviter_names && "邀約人：" + r.inviter_names, r.contact_names && "受邀人：" + r.contact_names].filter(Boolean).join("\n") || "未歸屬" },
+      r.name, el("small", {}, r.reason));
+    const colText = (col) => {
+      const lines = RD_ORDER.map((d) => [d, rows.filter((r) => r.district === d && r.pending_column === col)]).filter(([, a]) => a.length)
+        .map(([d, a]) => `📍 ${rdLabel(d)}（${a.length} 位）\n${a.map((r) => r.name).join("、")}`);
+      return `${(pText || "").split("\n")[0].replace("待報名／待邀約", col)}\n\n${lines.join("\n\n") || "（沒有）"}`;
+    };
+    const dists = RD_ORDER.map((d) => [d, rows.filter((r) => r.district === d)]).filter(([, a]) => a.length);
+    $("main").replaceChildren(
+      pageHead("名單", ev.name, `本場還需要關心 ${rows.length} 位：待報名 ${nA} 位、待邀約 ${rows.length - nA} 位`, seg, eventSelect(VIEWS.roster),
+        el("button", { class: "btn secondary", onclick: VIEWS.roster }, "重新整理")),
+      el("section", { class: "card" },
+        el("h3", {}, el("span", { class: "grow" }, "待報名／待邀約"),
+          el("button", { class: "btn small", onclick: () => copyText(pText) }, "複製整表"),
+          el("button", { class: "btn secondary small", onclick: () => copyText(colText("待報名")) }, "只複製待報名"),
+          el("button", { class: "btn secondary small", onclick: () => copyText(colText("待邀約")) }, "只複製待邀約")),
+        el("p", { class: "note" }, "名單總表上、本場還沒報名的人（本人勾不出席但有報名也算已報名）。",
+          el("b", {}, "待報名"), "：有區別，而且是邀約人，或近兩個月出席達門檻；",
+          el("b", {}, "待邀約"), "：其餘，以及所有未分區的人。",
+          w ? `出席次數算 ${w.from_month.slice(0, 7)} 到 ${w.to_month.slice(0, 7)}，門檻 ${w.threshold} 次（目前還沒有匯入出席資料，都算 0 次）。` : "",
+          "把滑鼠移到姓名上可看對到哪位邀約人／受邀人。"),
+        dists.length ? el("div", {}, ...dists.map(([d, a]) => {
+          const A = a.filter((r) => r.pending_column === "待報名"), B = a.filter((r) => r.pending_column === "待邀約");
+          return el("div", { class: "pend-dist" },
+            el("div", { class: "h" }, rdLabel(d), el("span", { class: "muted", style: "font-weight:400;font-size:14px" }, `待報名 ${A.length}・待邀約 ${B.length}`)),
+            el("div", { class: "pend-cols" },
+              el("div", { class: "pend-col a" }, el("span", { class: "t" }, `⏳ 待報名（${A.length}）`),
+                A.length ? el("div", { class: "chips" }, ...A.map(chip)) : el("span", { class: "muted" }, "—")),
+              el("div", { class: "pend-col b" }, el("span", { class: "t" }, `📨 待邀約（${B.length}）`),
+                B.length ? el("div", { class: "chips" }, ...B.map(chip)) : el("span", { class: "muted" }, "—"))));
+        })) : el("div", { class: "empty" }, "名單總表上的人本場都已報名了。")),
+      el("div", { class: "cols" },
+        el("section", { class: "card wide" },
+          el("h3", {}, el("span", { class: "grow" }, "已報名出席名單"), el("button", { class: "btn small", onclick: () => copyText(rText) }, "複製")),
+          el("pre", { class: "emoji" }, rText || ""),
+          el("p", { class: "note" }, ev.needs_dish ? "「🏠 會所訂」的內容在「活動 → 編輯 → 會所訂的菜」填寫。" : "只列勾「會出席」的人；本人不出席的邀約人加括號。")),
+        el("section", { class: "card narrow" },
+          el("h3", {}, el("span", { class: "grow" }, "人數統計"), el("button", { class: "btn small", onclick: () => copyText(cText) }, "複製")),
+          el("pre", { class: "emoji" }, cText || ""),
+          el("p", { class: "note" }, "已報名＝會出席的人數（依邀約人的區）；待報名、待邀約依總表的區。原本「統計」頁的 emoji 統計與每晚推播照舊。"))));
+  };
+
+  async function rosterAll(seg) {
+    const [all, win] = await Promise.all([
+      q(sb.from("v_roster_affiliation").select("*").order("name")),
+      q(sb.rpc("roster_attend_window")),
+    ]);
+    const w = Array.isArray(win) ? win[0] : win;
+    const tbody = el("tbody");
+    const count = el("span", { class: "muted" });
+    const paint = () => {
+      const f = rosterFilter.trim();
+      const rows = all.filter((r) => (rosterShowInactive || r.is_active) && (!rosterDist || r.district === rosterDist)
+        && (!f || r.name.includes(f) || (r.aliases || []).some((a) => a.includes(f)) || (r.note || "").includes(f)))
+        .sort((a, b) => RD_ORDER.indexOf(a.district) - RD_ORDER.indexOf(b.district) || a.name.localeCompare(b.name, "zh-Hant"));
+      count.textContent = `${rows.length} / ${all.length} 位`;
+      tbody.replaceChildren(...rows.map((r) => el("tr", { style: r.is_active ? "" : "opacity:.55" },
+        el("td", {}, r.name, (r.aliases || []).length ? el("span", { class: "sub-alias" }, `別名：${r.aliases.join("、")}`) : null),
+        el("td", { style: "white-space:nowrap" }, rdLabel(r.district), r.district_locked ? el("span", { class: "tag", style: "margin-left:6px", title: "匯入點名系統名冊時不改區別" }, "鎖定") : null),
+        el("td", {}, r.is_affiliated
+          ? el("span", {}, r.inviter_names ? el("span", { class: "sub-alias", style: "color:var(--green-dark)" }, "邀約人：" + r.inviter_names) : null,
+              r.contact_names ? el("span", { class: "sub-alias" }, "受邀人：" + r.contact_names) : null)
+          : el("span", { class: "tag" }, "未歸屬")),
+        el("td", { class: "muted" }, r.chlife_name ? "已對上" : "未見"),
+        el("td", { class: "muted", style: "max-width:280px" }, r.is_active ? (r.note || "") : "（停用）" + (r.note ? " " + r.note : "")),
+        el("td", {}, el("button", { class: "btn secondary small", onclick: () => editRoster(r) }, "編輯")))));
+    };
+    $("main").replaceChildren(
+      pageHead("名單", "名單總表", `會所名單 ${all.filter((r) => r.is_active).length} 位（啟用中）。是否已歸屬（當過邀約人或受邀人）由系統依姓名與別名自動比對，不看區別。`,
+        seg, el("button", { class: "btn secondary", onclick: rosterSettings }, "出席門檻"), el("button", { class: "btn", onclick: () => editRoster(null) }, "＋ 新增一位")),
+      el("div", { class: "toolbar" },
+        el("input", { class: "input grow", placeholder: "搜尋姓名、別名或備註", "aria-label": "搜尋名單總表", value: rosterFilter, oninput: (e) => { rosterFilter = e.target.value; paint(); } }),
+        el("select", { class: "input", "aria-label": "區", onchange: (e) => { rosterDist = e.target.value; paint(); } },
+          el("option", { value: "" }, "全部區"), ...RD_ORDER.map((d) => el("option", { value: d, selected: d === rosterDist }, rdLabel(d)))),
+        el("label", { style: "display:flex;gap:6px;align-items:center" }, el("input", { type: "checkbox", checked: rosterShowInactive, onchange: (e) => { rosterShowInactive = e.target.checked; paint(); } }), "顯示停用"),
+        count),
+      el("div", { class: "card" },
+        w ? el("p", { class: "note" }, `待報名的出席門檻：${w.from_month.slice(0, 7)} 到 ${w.to_month.slice(0, 7)} 合計 ${w.threshold} 次以上（還沒有匯入出席資料）。`) : null,
+        el("div", { class: "table-wrap" }, el("table", {},
+          el("thead", {}, el("tr", {}, ...["姓名", "區", "對到的邀約人／受邀人", "點名系統", "備註", ""].map((h) => el("th", {}, h)))), tbody))));
+    paint();
+  }
+
+  async function editRoster(r) {
+    const v = r || { name: "", district: "其它", aliases: [], is_active: true, district_locked: false, note: "" };
+    const f = {
+      name: el("input", { class: "input", value: v.name, maxlength: 30 }),
+      district: el("select", { class: "input" }, ...RD_ORDER.map((d) => el("option", { value: d, selected: d === v.district }, rdLabel(d)))),
+      note: el("textarea", { class: "input" }, v.note || ""),
+      locked: el("input", { type: "checkbox", checked: !!v.district_locked }),
+      active: el("input", { type: "checkbox", checked: v.is_active !== false }),
+    };
+    const ae = aliasEditor(v.aliases);
+    const res = await dialog(r ? "編輯名單總表" : "新增到名單總表", [
+      el("div", { class: "grid" }, el("div", { class: "field" }, el("label", {}, "姓名（全名）"), f.name), el("div", { class: "field" }, el("label", {}, "區"), f.district)),
+      el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "別名（例如「陳秀櫻」的「謝喜」、打錯的字；比對邀約人／受邀人時也會用）"), ae.node),
+      el("div", { class: "checks" }, el("label", {}, f.locked, "鎖定區別（匯入點名系統名冊時不改）"), el("label", {}, f.active, "啟用（取消就不列入待報名／待邀約）")),
+      el("div", { class: "field", style: "margin-top:12px" }, el("label", {}, "備註（只有後台看得到）"), f.note)],
+      [{ label: "取消", value: "no", cls: "secondary" }, { label: "儲存", value: "save" }]);
+    if (res !== "save") return VIEWS.roster();
+    const name = normName(f.name.value);
+    if (!name) { toast("姓名不可空白", "err"); return VIEWS.roster(); }
+    const row = { name, district: f.district.value, aliases: ae.get(name), district_locked: f.locked.checked, is_active: f.active.checked, note: f.note.value.trim() || null };
+    await guard(async () => {
+      if (r) await q(sb.from("people_roster").update(row).eq("id", r.id));
+      else await q(sb.from("people_roster").insert({ ...row, source: "後台" }));
+      toast("已儲存");
+    });
+    VIEWS.roster();
+  }
+
+  async function rosterSettings() {
+    const s = await guard(() => q(sb.from("roster_settings").select("*").eq("id", 1).single()));
+    if (!s) return;
+    const f = {
+      threshold: el("input", { class: "input", type: "number", min: 1, max: 100, value: s.attend_threshold }),
+      months: el("input", { class: "input", type: "number", min: 1, max: 12, value: s.attend_months }),
+    };
+    const res = await dialog("待報名的出席門檻", [
+      el("p", { class: "muted", style: "margin-bottom:12px" }, "以自然月計（當月第一天到最後一天）。「近 2 個月」＝本月＋上個月；出席次數合計達到門檻，且有區別，就算「待報名」。"),
+      el("div", { class: "grid" }, el("div", { class: "field" }, el("label", {}, "近幾個月（含本月）"), f.months), el("div", { class: "field" }, el("label", {}, "合計至少幾次"), f.threshold))],
+      [{ label: "取消", value: "no", cls: "secondary" }, { label: "儲存", value: "save" }]);
+    if (res !== "save") return VIEWS.roster();
+    await guard(async () => {
+      await q(sb.from("roster_settings").update({ attend_threshold: Number(f.threshold.value), attend_months: Number(f.months.value) }).eq("id", 1));
+      toast("已儲存");
+    });
+    VIEWS.roster();
+  }
 
   // ---------- 管理者 ----------
   VIEWS.admins = async () => {
