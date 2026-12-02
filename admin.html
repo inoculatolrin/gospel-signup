@@ -433,11 +433,12 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
     const ev = EVENTS.find((e) => e.id === curEventId);
     const order = ["忠孝", "杭州", "林森", "其它"];   // TONY 12/1：區順序改成忠孝、杭州、林森
     const rows = order.map((d) => stats.find((s) => s.district === d) || { district: d }).filter((r) => r.district !== "其它" || r.total_reg);
-    const cols = [["total_reg", "總報名"], ["total_attend", "總出席"], ["total_meal", "總用餐"], ["inviter_count", "邀約人"],
+    // TONY 12/2：報名＝會出席的人（沒勾出席不算），所以只列一欄「報名」
+    const cols = [["total_reg", "報名"], ["total_meal", "用餐"], ["inviter_count", "邀約人"],
       ["gospel_attend", "福音出席"], ["gospel_qingzhi", "青職"], ["gospel_daxue", "大專"], ["gospel_youth", "青少年"], ["gospel_other", "其它"]];
 
     const kpis = [
-      ["總報名", sum(stats, "total_reg"), "var(--green)"], ["預計出席", sum(stats, "total_attend"), "var(--green)"],
+      ["報名", sum(stats, "total_reg"), "var(--green)"],
       ev.has_meal ? ["用餐", sum(stats, "total_meal"), "var(--amber)"] : null,
       ["福音朋友出席", sum(stats, "gospel_attend"), "var(--blue)"], ["邀約人", sum(stats, "inviter_count"), "var(--line-strong)"],
     ].filter(Boolean);
@@ -456,7 +457,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
             el("tbody", {},
               ...rows.map((r) => el("tr", {}, el("td", {}, r.district + "區"), ...cols.map(([k]) => el("td", { class: "num" + (k === "gospel_attend" ? " hl" : "") }, String(r[k] ?? 0))))),
               el("tr", { class: "total" }, el("td", {}, "總計"), ...cols.map(([k]) => el("td", { class: "num" }, String(sum(stats, k)))))))),
-          el("p", { class: "note" }, "總報名＝邀約人本人＋受邀人；人數歸在邀約人的區。")),
+          el("p", { class: "note" }, "報名＝會出席的人（邀約人本人＋受邀人，沒勾出席的不算）；邀約人＝至少一人會出席的報名；人數歸在邀約人的區。")),
         el("section", { class: "card narrow" },
           el("h3", {}, el("span", { class: "grow" }, "emoji 文字統計"), el("button", { class: "btn small", onclick: () => copyText(text) }, "複製")),
           el("pre", { class: "emoji" }, text || ""),
@@ -915,7 +916,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
           el("button", { class: "btn small", onclick: () => copyText(pText) }, "複製整表"),
           el("button", { class: "btn secondary small", onclick: () => copyText(colText("待報名")) }, "只複製待報名"),
           el("button", { class: "btn secondary small", onclick: () => copyText(colText("待邀約")) }, "只複製待邀約")),
-        el("p", { class: "note" }, "名單總表上、本場還沒報名的人（本人勾不出席但有報名也算已報名）。",
+        el("p", { class: "note" }, "名單總表上、本場還沒報名的人（TONY 12/2：沒勾「會出席」不算報名，所以勾了不出席的人也列在這裡）。",
           el("b", {}, "待報名"), "：有區別，而且是邀約人，或近兩個月出席達門檻；",
           el("b", {}, "待邀約"), "：其餘，以及所有未分區的人。",
           w ? `出席次數算 ${w.from_month.slice(0, 7)} 到 ${w.to_month.slice(0, 7)}，門檻 ${w.threshold} 次（目前還沒有匯入出席資料，都算 0 次）。` : "",
@@ -938,7 +939,7 @@ dialog .dfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: 
         el("section", { class: "card narrow" },
           el("h3", {}, el("span", { class: "grow" }, "人數統計"), el("button", { class: "btn small", onclick: () => copyText(cText) }, "複製")),
           el("pre", { class: "emoji" }, cText || ""),
-          el("p", { class: "note" }, "已報名＝會出席的人數（依邀約人的區）；待報名、待邀約依總表的區。原本「統計」頁的 emoji 統計與每晚推播照舊。"))));
+          el("p", { class: "note" }, "已報名＝會出席的人數（依邀約人的區）；待報名、待邀約依總表的區。已報名人數與「統計」頁、每晚推播的「報名」相同。"))));
   };
 
   async function rosterAll(seg) {
